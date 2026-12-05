@@ -144,6 +144,8 @@ details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
 .sh{margin:6px 0 10px}
+.steps{margin:0 0 12px;padding-left:22px;font-size:15px}.steps li{margin:4px 0}.steps a,.card a{color:var(--red);font-weight:600}
+.syf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 @media(min-width:520px){.mini{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:700px){.kp4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:699px){.vb:not(.cur) .v{visibility:hidden}.vb:nth-child(odd) .l{visibility:hidden}}
@@ -221,11 +223,51 @@ function say(t){if(!voiceOn||ttsOff)return;if(tts){tts.speak(t,{language:'fr'}).
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
 const fail=e=>toast(e&&e.code==='quota_exceeded'?"Stockage plein : supprime d'anciennes séances.":"Enregistrement impossible pour l'instant, réessaie.");
-function saveLocal(){ls.set('ck-data',{hist:st.hist,prof:st.prof})}
+function saveLocal(){ls.set('ck-data',{hist:st.hist,prof:st.prof});schedSync()}
+/* Synchronisation entre appareils : un gist secret sur le compte GitHub de l'utilisateur */
+const GH='https://api.github.com',GF='carnet-muscu.json',CAN_SYNC=!window.claude;
+let SY=ls.get('ck-sync'),syT=null,syBusy=false,syAgain=false,syMsg='';
+async function gh(path,opt={}){const r=await fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return r.json()}
+async function findGist(){for(let pg=1;pg<=10;pg++){const l=await gh('/gists?per_page=100&page='+pg),g=l.find(x=>x.files&&x.files[GF]);if(g)return g.id;if(l.length<100)break}return null}
+async function readGist(){const g=await gh('/gists/'+SY.id),f=g.files&&g.files[GF];if(!f)return null;let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url,{cache:'no-store'})).text();try{return JSON.parse(t)}catch(e){return null}}
+function mergeData(L,R){
+  const lp=L.prof||{},rp=R.prof||{},del=new Set([...(rp.del||[]),...(lp.del||[])]),m=new Map();
+  [...(R.hist||[]),...(L.hist||[])].forEach(w=>{if(w&&w.type==='w'&&Array.isArray(w.ex)&&!del.has(w.ts))m.set(w.ts,w)});
+  const dB={};[...(rp.delB||[]),...(lp.delB||[])].forEach(x=>{if(x&&x.d&&(!dB[x.d]||x.u>dB[x.d]))dB[x.d]=x.u});
+  const bm={};[...(rp.body||[]),...(lp.body||[])].forEach(e=>{if(!e||!e.d)return;const o=bm[e.d];if(!o||(e.u||0)>=(o.u||0))bm[e.d]=e});
+  const sp=(lp.startAt||0)>=(rp.startAt||0)?lp:rp,pp=(lp.progAt||0)>=(rp.progAt||0)?lp:rp;
+  return{hist:[...m.values()].sort((a,b)=>b.ts-a.ts),prof:{start:sp.start||lp.start||rp.start||null,startAt:sp.startAt||0,prog:pp.prog||lp.prog||rp.prog||null,progAt:pp.progAt||0,
+    body:Object.values(bm).filter(e=>!(dB[e.d]&&(e.u||0)<=dB[e.d])),del:[...del].slice(-500),delB:Object.entries(dB).map(([d,u])=>({d,u}))}};
+}
+const packD=()=>({hist:st.hist.map(({_id,...w})=>w),prof:st.prof});
+async function syncNow(){
+  if(!CAN_SYNC||!SY||!SY.token||st.mode!=='local')return;
+  if(syBusy){syAgain=true;return}syBusy=true;syMsg='Synchronisation…';updSync();
+  try{
+    if(!SY.id){SY.id=await findGist();if(!SY.id){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Carnet de muscu : données de l’application (ne pas supprimer)',public:false,files:{[GF]:{content:JSON.stringify({app:'carnet-muscu',v:2,...packD()})}}})});SY.id=g.id}ls.set('ck-sync',SY)}
+    const R=await readGist(),was=JSON.stringify(packD());
+    if(R&&Array.isArray(R.hist)){const M=mergeData(packD(),R);st.hist=M.hist;st.prof=M.prof;applyProg(st.prof.prog);ls.set('ck-data',packD())}
+    const now=JSON.stringify(packD());
+    if(!R||JSON.stringify({hist:R.hist,prof:R.prof})!==now)await gh('/gists/'+SY.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify({app:'carnet-muscu',v:2,...packD()})}}})});
+    SY.last=Date.now();ls.set('ck-sync',SY);syMsg='';
+    if(was!==now&&st.view!=='session'&&st.view!=='edit')render();
+  }catch(e){
+    syMsg=e.status===401?'Jeton refusé ou expiré : reconnecte cet appareil.':e.status===403?'GitHub refuse l’accès : vérifie que le jeton a bien la case « gist ».':e.status===404?'Gist introuvable : nouvelle tentative à la prochaine synchro.':'Pas de réseau : la synchro reprendra toute seule.';
+    if(e.status===404){SY.id=null;ls.set('ck-sync',SY)}
+  }finally{syBusy=false;updSync();if(syAgain){syAgain=false;schedSync(500)}}
+}
+function schedSync(ms){if(!CAN_SYNC||!SY||!SY.token)return;clearTimeout(syT);syT=setTimeout(syncNow,ms??1500)}
+const syStatus=()=>syMsg||(SY&&SY.last?'Synchronisé à '+new Date(SY.last).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+(ymd(new Date(SY.last))!==ymd(new Date())?' le '+fmtD(ymd(new Date(SY.last))):'')+'.':'Pas encore synchronisé.');
+function updSync(){const e=document.getElementById('syst');if(e)e.textContent=syStatus()}
+function syncV(){
+  if(!CAN_SYNC||st.mode!=='local')return'';
+  if(SY&&SY.token)return`<section class="card"><h3>Synchronisation</h3><p class="tip" style="margin:6px 0 4px">Téléphone et ordinateur partagent les mêmes séances et mesures via un gist secret de ton compte GitHub.</p><p id="syst" style="margin:0 0 10px;font-weight:600">${esc(syStatus())}</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="synow">Synchroniser maintenant</button><button class="btn ghost" data-act="syoff">Déconnecter cet appareil</button></div></section>`;
+  return`<section class="card"><h3>Synchronisation téléphone ↔ ordinateur</h3><p class="tip" style="margin:6px 0 8px">Tes données sont copiées dans un gist secret de ton compte GitHub : chaque appareil connecté avec le même jeton les retrouve et les met à jour tout seul.</p><ol class="steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Carnet%20de%20muscu" target="_blank" rel="noopener">Crée un jeton GitHub</a> : laisse seulement la case « gist » cochée, choisis la durée (« No expiration » pour ne plus y penser), puis « Generate token ».</li><li>Copie le jeton (il commence par ghp_) et colle-le ci-dessous, sur le téléphone et sur l’ordinateur.</li></ol><form id="syf" class="syf"><label class="f">Jeton GitHub<input id="sytok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label><button class="btn">Connecter</button></form></section>`;
+}
 function saveProf(){if(st.mode!=='cloud')return saveLocal();const p={type:'p',start:st.prof.start,body:st.prof.body.slice(),prog:st.prof.prog||null};pq=pq.then(()=>db.doc('data/users/'+uid+'/profile').set(p)).catch(fail)}
 async function saveW(w){if(st.mode!=='cloud')return saveLocal();const id='w'+w.ts;w._id=id;const{_id,...b}=w;await db.collection('data/users/'+uid).doc(id).set(b)}
-async function delW(w){st.hist=st.hist.filter(x=>x!==w);if(st.mode!=='cloud')return saveLocal();try{await db.collection('data/users/'+uid).doc(w._id||('w'+w.ts)).delete()}catch(e){fail(e)}}
-function useLocal(){if(st.mode!=='load')return;const d=ls.get('ck-data')||{};st.hist=d.hist||[];st.prof=d.prof||{start:null,body:[]};applyProg(st.prof.prog);st.mode='local';render()}
+async function delW(w){if(w)(st.prof.del=st.prof.del||[]).push(w.ts);st.hist=st.hist.filter(x=>x!==w);if(st.mode!=='cloud')return saveLocal();try{await db.collection('data/users/'+uid).doc(w._id||('w'+w.ts)).delete()}catch(e){fail(e)}}
+function useLocal(){if(st.mode!=='load')return;const d=ls.get('ck-data')||{};st.hist=d.hist||[];st.prof=d.prof||{start:null,body:[]};applyProg(st.prof.prog);st.mode='local';render();schedSync(300)}
 async function init(){
   st.cur=ls.get('ck-draft');if(st.cur)st.view='session';
   const to=setTimeout(useLocal,10000);
@@ -264,7 +306,7 @@ async function finish(){
   S[c.key].ex.forEach(e=>{const sets=(c.v[e.id]||[]).filter(r=>r[2]).map(r=>[nf(r[0]),nf(r[1])]);if(sets.length)ex.push({id:e.id,sets})});
   if(!ex.length)return toast('Valide au moins une série avant de terminer.');
   const w={type:'w',key:c.key,date:c.date,ts:c.ts,ex};
-  if(!st.prof.start){st.prof.start=ymd(mon(pd(c.date)));saveProf()}
+  if(!st.prof.start){st.prof.start=ymd(mon(pd(c.date)));st.prof.startAt=Date.now();saveProf()}
   st.hist.unshift(w);st.cur=null;ls.del('ck-draft');stopT();st.view='home';
   try{wl&&wl.release()}catch(e){}
   render();scrollTo(0,0);
@@ -371,7 +413,7 @@ function suiviV(){
   const bodyC=`<section class="card"><h3>Corps</h3>${dm?'':`<form class="body" id="bf" style="margin-top:10px"><label class="f">Date<input type="date" name="d" id="bd" value="${ymd(new Date())}"></label><label class="f">Poids (kg)<input name="w" id="bw" inputmode="decimal" placeholder="106"></label><label class="f">Taille (cm)<input name="t" id="bt" inputmode="decimal" placeholder="nombril"></label><button class="btn" style="grid-column:1/-1">Ajouter la mesure</button></form>`}<div class="kpis"><div class="kpi"><span>Poids</span>${k(pw,'w','kg')}</div><div class="kpi"><span>Tour de taille</span>${k(pt,'t','cm')}</div></div><h3 class="h4">Poids (kg)</h3><div class="fig" id="fw" style="height:180px"></div><h3 class="h4">Tour de taille (cm)</h3><div class="fig" id="ft" style="height:180px"></div></section>`;
   const mes=body.length?`<section><h3 class="sh">Mesures</h3><div class="hl">${body.slice().reverse().slice(0,12).map(e=>`<div class="hi"><span></span><span><b>${esc(fmtD(e.d))}</b><small>${e.w?esc(fx(e.w))+' kg':''}${e.w&&e.t?' · ':''}${e.t?esc(fx(e.t))+' cm':''}</small></span>${dm?'<span></span>':`<button class="x" data-act="delb" data-d="${esc(e.d)}" aria-label="Supprimer la mesure">✕</button>`}</div>`).join('')}</div></section>`:'';
   const c=cycle();
-  const cyc=`<section class="card"><h3>Cycle</h3><p style="margin:6px 0 10px">${st.prof.start?`Démarré la semaine du ${esc(fmtD(st.prof.start))}. Semaine ${c} sur 5 (la 5ᵉ est allégée).`:"Pas encore démarré."}</p><button class="btn ghost" data-act="recyc">Redémarrer le cycle cette semaine</button></section>`+(dm?'':`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="margin:6px 0 10px">Exporte tes séances et mesures dans un fichier, puis importe-le sur un autre appareil (téléphone ↔ ordinateur).</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="export">Exporter</button><label class="btn ghost" for="impf">Importer</label><input type="file" id="impf" accept="application/json,.json" hidden></div></section>`);
+  const cyc=`<section class="card"><h3>Cycle</h3><p style="margin:6px 0 10px">${st.prof.start?`Démarré la semaine du ${esc(fmtD(st.prof.start))}. Semaine ${c} sur 5 (la 5ᵉ est allégée).`:"Pas encore démarré."}</p><button class="btn ghost" data-act="recyc">Redémarrer le cycle cette semaine</button></section>`+(dm?'':syncV()+`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="margin:6px 0 10px">Exporte tes séances et mesures dans un fichier, puis importe-le sur un autre appareil (téléphone ↔ ordinateur).</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="export">Exporter</button><label class="btn ghost" for="impf">Importer</label><input type="file" id="impf" accept="application/json,.json" hidden></div></section>`);
   return`<h1>Stats</h1><p class="sub">${esc(fnd)}</p>${top}${kp}<div class="cols"><div class="col">${vol}${prog}${recs}${hs}</div><div class="col">${calC}${bodyC}${mes}${cyc}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil uniquement.</p>':''}`;
 }
 function editV(){
@@ -396,7 +438,7 @@ function saveEdit(){
     for(const e of s.ex){e.n=String(e.n||'').trim();if(!e.n)return toast('Un exercice de la séance '+k+' n\'a pas de nom.');
       e.s=Math.min(10,Math.max(1,Math.round(nf(e.s))));e.lo=Math.max(1,Math.round(nf(e.lo)));e.hi=Math.max(e.lo,Math.round(nf(e.hi)));e.r=Math.min(600,Math.max(0,Math.round(nf(e.r))));e.inc=Math.max(0,nf(e.inc));if(!e.tip)delete e.tip}
     s.ex[s.ex.length-1].ss=false;s.n=String(s.n||'').trim()||k}
-  S=clone(st.ed);st.prof.prog=clone(S);refreshNames();saveProf();st.view=st.back==='session'&&st.cur?'session':'home';st.ed=null;render();scrollTo(0,0);toast('Programme enregistré');
+  S=clone(st.ed);st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf();st.view=st.back==='session'&&st.cur?'session':'home';st.ed=null;render();scrollTo(0,0);toast('Programme enregistré');
 }
 function render(){
   if(st.mode==='load'&&!st.cur){$('#app').innerHTML='<p class="mut">Chargement du carnet…</p>';return}
@@ -443,12 +485,14 @@ document.addEventListener('click',async ev=>{
   else if(a==='tskip')stopT();
   else if(a==='vtest'){if(!voiceOn){voiceOn=true;ls.set('ck-voice',true);render()}ttsOff=false;say('Repos terminé. Au tour de : squat, série 2.')}
   else if(a==='export'){try{const blob=new Blob([JSON.stringify({app:'carnet-muscu',v:1,hist:st.hist.map(({_id,...w})=>w),prof:st.prof},null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='carnet-muscu-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Fichier exporté')}catch(e){toast("Export impossible ici.")}}
+  else if(a==='synow'){if(!navigator.onLine)toast('Pas de réseau pour l’instant.');await syncNow();if(!syMsg)toast('Synchronisé')}
+  else if(a==='syoff'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Déconnecter cet appareil'}},3000);return}SY=null;syMsg='';ls.del('ck-sync');render();toast('Appareil déconnecté : tes données restent ici et dans le gist.')}
   else if(a==='demo'){st.demo=demoData();st.sel=null;render()}
   else if(a==='undemo'){st.demo=null;st.sel=null;render()}
   else if(a==='selx'){st.sel=b.dataset.id;render();const p=document.getElementById('px');if(p)p.scrollIntoView({block:'start'})}
   else if(a==='delw'||a==='delb'){ev.preventDefault();
     if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Supprimer';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕'}},3000);return}
-    if(a==='delw'){await delW(st.hist[+b.dataset.i])}else{st.prof.body=st.prof.body.filter(e=>e.d!==b.dataset.d);saveProf()}
+    if(a==='delw'){await delW(st.hist[+b.dataset.i])}else{st.prof.body=st.prof.body.filter(e=>e.d!==b.dataset.d);st.prof.delB=(st.prof.delB||[]).concat({d:b.dataset.d,u:Date.now()});saveProf()}
     render();
   }
   else if(a==='edit')openEdit(b.dataset.k);
@@ -459,7 +503,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='mv'){const l=st.ed[st.ek].ex,i=+b.dataset.x,j=i+ +b.dataset.d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];render()}
   else if(a==='rmx'){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Supprimer';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕'}},3000);return}st.ed[st.ek].ex.splice(+b.dataset.x,1);render()}
   else if(a==='edreset'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="Revenir au programme d'origine"}},3000);return}st.ed=clone(DEF);render();toast("Programme d'origine rechargé : enregistre pour valider")}
-  else if(a==='recyc'){st.prof.start=ymd(mon(new Date()));saveProf();render();toast('Cycle redémarré : semaine 1')}
+  else if(a==='recyc'){st.prof.start=ymd(mon(new Date()));st.prof.startAt=Date.now();saveProf();render();toast('Cycle redémarré : semaine 1')}
 });
 function edIn(t){const s=st.ed[st.ek],f=t.dataset.ed;if(f==='sn')s.n=t.value;else if(f==='note')s.note=t.value;else{const e=s.ex[+t.dataset.x];e[f]=f==='ss'?t.checked:t.value}}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.ed&&st.ed){edIn(t);return}if(t.dataset&&t.dataset.e&&st.cur){st.cur.v[t.dataset.e][+t.dataset.i][+t.dataset.f]=t.value;saveDraft()}});
@@ -472,10 +516,13 @@ async function importFile(f){
   }catch(e){toast("Fichier illisible : choisis un export du carnet.")}
 }
 document.addEventListener('change',ev=>{if(ev.target.id==='impf'&&ev.target.files[0]){importFile(ev.target.files[0]);ev.target.value='';return}if(ev.target.id==='voice'){voiceOn=ev.target.checked;ls.set('ck-voice',voiceOn);return}if(ev.target.dataset&&ev.target.dataset.ed&&st.ed){edIn(ev.target);return}if(ev.target.id==='sel'){st.sel=ev.target.value;render()}});
-document.addEventListener('submit',ev=>{if(ev.target.id!=='bf')return;ev.preventDefault();const f=new FormData(ev.target),d=f.get('d')||ymd(new Date()),w=nf(f.get('w')),t=nf(f.get('t'));
+document.addEventListener('submit',async ev=>{if(ev.target.id==='syf'){ev.preventDefault();const t=($('#sytok').value||'').trim();if(t.length<20)return toast('Colle le jeton GitHub complet.');SY={token:t};syMsg='';ls.set('ck-sync',SY);render();await syncNow();if(syMsg&&SY&&!SY.last){toast(syMsg);SY=null;ls.del('ck-sync');render()}else toast('Synchronisation activée');return}
+  if(ev.target.id!=='bf')return;ev.preventDefault();const f=new FormData(ev.target),d=f.get('d')||ymd(new Date()),w=nf(f.get('w')),t=nf(f.get('t'));
   if(!w&&!t)return toast('Indique ton poids ou ton tour de taille.');
-  const ex=st.prof.body.find(e=>e.d===d),n=ex||{d};if(w)n.w=w;if(t)n.t=t;if(!ex)st.prof.body.push(n);saveProf();render();toast('Mesure ajoutée')});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.view==='session')lock()});
+  const ex=st.prof.body.find(e=>e.d===d),n=ex||{d};if(w)n.w=w;if(t)n.t=t;n.u=Date.now();if(!ex)st.prof.body.push(n);saveProf();render();toast('Mesure ajoutée')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(st.view==='session')lock();schedSync(300)}});
+window.addEventListener('online',()=>schedSync(300));
+setInterval(()=>{if(document.visibilityState==='visible')schedSync(0)},120000);
 const tipH=e=>{const f=e.target&&e.target.closest?e.target.closest('.fig'):null;document.querySelectorAll('.tipb').forEach(t=>{if(t.parentNode!==f)t.remove()});if(!f||!f._hit||!f._hit.length)return;const r=f.getBoundingClientRect(),x=e.clientX-r.left;let b=f._hit[0];for(const p of f._hit)if(Math.abs(p.x-x)<Math.abs(b.x-x))b=p;let t=f.querySelector('.tipb');if(!t){t=document.createElement('div');t.className='tipb';f.appendChild(t)}t.textContent=b.txt;t.style.left=Math.min(Math.max(b.x,80),r.width-80)+'px';t.style.top=Math.max(0,b.y-40)+'px'};
 document.addEventListener('pointermove',tipH);document.addEventListener('pointerdown',tipH);
 render();init();

@@ -9,11 +9,20 @@ Application web de suivi de séances de musculation, utilisable sur téléphone 
 
 Tout tient dans un seul fichier `index.html`, sans dépendance ni étape de compilation.
 
-## Données
+## Données et synchronisation
 
-Les données restent **dans le navigateur de chaque appareil** (localStorage). Le téléphone et l'ordinateur ne se synchronisent pas tout seuls : utilise **Stats → Sauvegarde → Exporter** sur un appareil, puis **Importer** le fichier sur l'autre (les séances déjà présentes ne sont pas dupliquées).
+Les données sont gardées dans le navigateur de chaque appareil (localStorage), et l'application marche sans réseau.
 
-Pense à exporter de temps en temps : vider les données du navigateur efface le carnet.
+**Synchronisation téléphone ↔ ordinateur** (Stats → Synchronisation) : les données sont copiées dans un **gist secret** de ton compte GitHub (`carnet-muscu.json`).
+
+1. Crée un jeton GitHub « classic » avec **uniquement la case `gist`** : https://github.com/settings/tokens/new?scopes=gist&description=Carnet%20de%20muscu
+2. Colle-le dans l'application, sur chaque appareil. Le premier crée le gist, les suivants le retrouvent.
+
+La synchro se fait toute seule après chaque séance ou mesure, à l'ouverture de l'appli, au retour du réseau et toutes les 2 minutes. Les séances des deux appareils sont fusionnées. Une suppression faite sur un appareil est appliquée sur l'autre.
+
+Le jeton reste sur l'appareil et ne donne accès qu'à tes gists. Tu peux le révoquer à tout moment sur GitHub.
+
+**Sauvegarde manuelle** : Stats → Sauvegarde → Exporter / Importer un fichier JSON.
 
 ## Déployer sur GitHub Pages
 

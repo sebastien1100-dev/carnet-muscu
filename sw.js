@@ -1,5 +1,5 @@
 // Garde l'application disponible hors connexion (salle de sport sans réseau).
-const CACHE = 'carnet-muscu-v1';
+const CACHE = 'carnet-muscu-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -8,10 +8,10 @@ self.addEventListener('activate', e => {
 });
 // Réseau d'abord (pour avoir la dernière version), cache si hors ligne.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request).then(r => {
-      if (r.ok && new URL(e.request.url).origin === location.origin) {
+      if (r.ok) {
         const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy));
       }
       return r;
