@@ -590,7 +590,7 @@ function mvC(hist,WK){
   <div class="mmg">${gs.map(card).join('')}</div></section>`;
 }
 // Pictogrammes d'exercices (dessins originaux)
-const PI=(()=>{const L=(p,w,c)=>`<polyline points="${p}" class="s${c||'b'}" stroke-width="${w||4.6}"/>`,H=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||4.3}" class="fb"/>`,PL=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||6.5}" class="se" fill="none" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="1.6" class="fe"/>`,BR=(a,b,y)=>L(`${a},${y} ${b},${y}`,2.4,'e')+[a+1.7,b-1.7].map(x=>`<rect x="${x-1.7}" y="${y-5.5}" width="3.4" height="11" rx="1" class="fe"/>`).join('');
+const PI=(()=>{const L=(p,w,c)=>`<polyline points="${p}" class="s${c||'b'}" stroke-width="${w||4.6}"/>`,H=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||4.3}" class="fb"/>`,PL=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||6.5}" class="se" fill="none" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="1.6" class="fe"/>`,DB=(x,y)=>L(`${x-4},${y} ${x+4},${y}`,2.4,'e')+[x-5.4,x+3].map(v=>`<rect x="${v}" y="${y-3.3}" width="2.4" height="6.6" rx="1" class="fe"/>`).join(''),BR=(a,b,y)=>L(`${a},${y} ${b},${y}`,2.4,'e')+[a+1.7,b-1.7].map(x=>`<rect x="${x-1.7}" y="${y-5.5}" width="3.4" height="11" rx="1" class="fe"/>`).join('');
 return{squat:PL(21,15.5,6)+H(31,9)+L('26,15 17,27',6.5)+L('17,27 29,30',5.4,'r')+L('29,30 26,41 31,41',4.4)+L('26,16 30,21 23,16',3.4),
 dead:PL(28,36.5)+H(34.5,12.5)+L('30,17 17,25',6.5)+L('17,25 25,32',5.2,'r')+L('25,32 22,42 27,42',4.4)+L('30,18 28,32',3.6),
 bench:'<rect x="5" y="31" width="27" height="3.6" rx="1.2" class="fe"/>'+L('10,34.6 10,43',2.4,'e')+L('28,34.6 28,43',2.4,'e')+H(8,26)+L('13,27.5 27,27.5',6.5,'r')+L('27,28 35,30 37,41 41,41',4.4)+L('15,26 15,13',3.6)+PL(15,10.5,5.5),
@@ -615,10 +615,14 @@ splank:L('3,42 45,42',1.6,'e')+H(8,25)+L('8,40.5 14,40.5',3.6)+L('11,40 11.5,31'
 farmer:H(24,8)+L('24,13 24,28',7)+L('24,28 18,42',4.4)+L('24,28 30,42',4.4)+L('24,15 24,27',3.8,'r')+'<rect x="20" y="28" width="8" height="6" rx="2" class="fe"/>',
 incl:L('10,20 24,31 33,31',3.4,'e')+L('28,32 28,43',2.4,'e')+H(9,15.5)+L('13,19 25,28',6.5,'r')+L('25,28 33,27.5',5.2)+L('33,27.5 36,41 40,41',4.4)+L('16,20 17,8',3.6)+PL(17,6,4.6),
 pushup:L('3,42 45,42',1.6,'e')+H(8,20)+L('12,23 30,30',6.5,'r')+L('30,30 44,38',4.4)+L('13,23 13,41',3.8),
+ohpd:'<rect x="13" y="29.5" width="22" height="3.6" rx="1.2" class="fe"/>'+L('24,33 24,43',2.4,'e')+DB(12,6)+DB(36,6)+H(24,10.5)+L('18,17 30,17',5.5,'r')+L('18,17 11,17 12,7',3.6,'r')+L('30,17 37,17 36,7',3.6,'r')+L('24,18 24,28',8.5)+L('21,30 20,43',4.4)+L('27,30 28,43',4.4),
+incld:L('10,20 24,31 33,31',3.4,'e')+L('28,32 28,43',2.4,'e')+H(9,15.5)+L('13,19 25,28',6.5,'r')+L('25,28 33,27.5',5.2)+L('33,27.5 36,41 40,41',4.4)+L('16,20 17,9',3.6)+DB(17,7),
+rowd:H(35.5,12.5)+L('31,16.5 17,23',6.5,'r')+L('17,23 23,32',5.2)+L('23,32 19,42 24,42',4.4)+L('30,17 25,23 28,29',3.6,'r')+DB(28,31),
+benchd:'<rect x="5" y="31" width="27" height="3.6" rx="1.2" class="fe"/>'+L('10,34.6 10,43',2.4,'e')+L('28,34.6 28,43',2.4,'e')+H(8,26)+L('13,27.5 27,27.5',6.5,'r')+L('27,28 35,30 37,41 41,41',4.4)+L('15,26 15,13',3.6)+DB(15,11),
 gen:L('15,24 33,24',3.2,'e')+'<rect x="8" y="16" width="7" height="16" rx="2" class="fe"/><rect x="33" y="16" width="7" height="16" rx="2" class="fe"/>'}})();
 const PIR=[[/fente|lunge/,'lunge'],[/hip thrust|pont fessier/,'hip'],[/leg curl|ischio/,'lcurl'],[/leg ext/,'lext'],[/presse/,'press'],[/squat|hack/,'squat'],[/fermier|farmer/,'farmer'],[/souleve|deadlift|trap bar|good morning/,'dead'],[/dips/,'dips'],[/pompe|push.?up/,'pushup'],[/curl/,'curl'],[/incline/,'incl'],[/couche|ecarte|pec/,'bench'],[/traction|tirage|pull.?up|chin/,'pull'],[/militaire|overhead press|arnold/,'ohp'],[/face pull/,'fpull'],[/oiseau|reverse fly/,'rfly'],[/elevation/,'lat'],[/rowing|\brow\b/,'row'],[/triceps.*(poulie|corde)|pushdown/,'tpush'],[/extension.*(tete|nuque)/,'ohext'],[/triceps|barre au front|kickback/,'dips'],[/gainage lat|planche lat|side plank/,'splank'],[/releve|leg raise/,'hlr'],[/gainage|planche|crunch|abdo/,'plank']];
 const PIG={Pectoraux:'bench',Dos:'row','Épaules':'lat',Biceps:'curl',Triceps:'dips',Jambes:'squat',Fessiers:'lunge',Abdos:'plank','Full body':'dead'};
-const picKey=(n,g)=>{const q=norm(n);for(const[r,k]of PIR)if(r.test(q))return k;return PIG[g]||'gen'};
+const picKey=(n,g)=>{const q=norm(n);let k=PIG[g]||'gen';for(const[r,x]of PIR)if(r.test(q)){k=x;break}return /haltere/.test(q)&&PI[k+'d']?k+'d':k};
 const pic=(n,g,c)=>`<span class="pic${c?' '+c:''}" aria-hidden="true"><svg viewBox="0 0 48 48">${PI[picKey(n,g)]}</svg></span>`;
 // Carte des muscles. Illustration : OpenStax, Tomáš Kebert, umimeto.org, CC BY-SA 4.0 (modifiée)
 // https://commons.wikimedia.org/wiki/File:Muscles_front_and_back.svg
