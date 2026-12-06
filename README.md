@@ -23,6 +23,8 @@ Les données sont gardées dans le navigateur de chaque appareil (localStorage),
 
 La synchro se fait toute seule après chaque séance ou mesure, à l'ouverture de l'appli, au retour du réseau et toutes les 2 minutes. Les séances des deux appareils sont fusionnées. Une suppression faite sur un appareil est appliquée sur l'autre.
 
+**Plusieurs profils** : un seul jeton suffit pour toute la famille. Au moment de connecter un appareil, on choisit son profil ou on en crée un (un fichier `carnet-muscu-….json` par profil dans le même gist). Les appareils d'un même profil (téléphone et ordinateur) partagent séances, mesures et programmes ; un profil utilisé sur un seul téléphone est simplement sauvegardé. Si l'appareil a déjà des séances, on choisit de les ajouter au profil, d'en faire un nouveau profil ou de les effacer. Profil → Sauvegarde / Synchronisation permet aussi de changer de profil ou de le renommer.
+
 Le jeton reste sur l'appareil et ne donne accès qu'à tes gists. Tu peux le révoquer à tout moment sur GitHub.
 
 **Sauvegarde manuelle** : Profil → Sauvegarde → Exporter / Importer un fichier JSON.
