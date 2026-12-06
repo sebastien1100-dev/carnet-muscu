@@ -1,5 +1,5 @@
 // Garde l'application disponible hors connexion (salle de sport sans réseau).
-const CACHE = 'carnet-muscu-v27';
+const CACHE = 'carnet-muscu-v28';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
