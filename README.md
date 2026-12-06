@@ -14,7 +14,7 @@ Tout tient dans un seul fichier `index.html`, sans dépendance ni étape de comp
 
 Les données sont gardées dans le navigateur de chaque appareil (localStorage), et l'application marche sans réseau.
 
-**Synchronisation téléphone ↔ ordinateur** (Stats → Synchronisation) : les données sont copiées dans un **gist secret** de ton compte GitHub (`carnet-muscu.json`).
+**Synchronisation téléphone ↔ ordinateur** (Profil → Synchronisation) : les données sont copiées dans un **gist secret** de ton compte GitHub (`carnet-muscu.json`).
 
 1. Crée un jeton GitHub « classic » avec **uniquement la case `gist`** : https://github.com/settings/tokens/new?scopes=gist&description=Carnet%20de%20muscu
 2. Colle-le dans l'application, sur chaque appareil. Le premier crée le gist, les suivants le retrouvent.
@@ -23,7 +23,7 @@ La synchro se fait toute seule après chaque séance ou mesure, à l'ouverture d
 
 Le jeton reste sur l'appareil et ne donne accès qu'à tes gists. Tu peux le révoquer à tout moment sur GitHub.
 
-**Sauvegarde manuelle** : Stats → Sauvegarde → Exporter / Importer un fichier JSON.
+**Sauvegarde manuelle** : Profil → Sauvegarde → Exporter / Importer un fichier JSON.
 
 ## Déployer sur GitHub Pages
 
