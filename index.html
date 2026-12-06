@@ -499,14 +499,13 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
 }
 function beep(){try{if(!ac)return;const t=ac.currentTime;[0,.28,.56].forEach((o,k)=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=k===2?1320:880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.5,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.2);os.connect(g).connect(ac.destination);os.start(t+o);os.stop(t+o+.22)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
-function startT(sec,lbl,next){tm={end:Date.now()+sec*1000,tot:sec,lbl,next,fired:false,w10:false};const el=$('#timer');el.hidden=false;el.classList.remove('end');$('#tLbl').textContent=lbl;loop()}
+function startT(sec,lbl,next,newEx){tm={end:Date.now()+sec*1000,tot:sec,lbl,next,newEx:!!newEx,fired:false};const el=$('#timer');el.hidden=false;el.classList.remove('end');$('#tLbl').textContent=lbl;loop()}
 function stopT(){tm=null;$('#timer').hidden=true}
 function loop(){
   const e=$('#el');if(e&&st.cur)e.textContent=mmss((Date.now()-st.cur.ts)/1000);
   if(!tm)return;const left=(tm.end-Date.now())/1000;
   $('#tTime').textContent=left>0?mmss(left):'Go';$('#tArc').setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,left)/tm.tot)).toFixed(1));
-  if(!tm.w10&&tm.tot>=30&&left<=10.2&&left>9){tm.w10=true;say('Plus que dix secondes')}
-  if(left<=0&&!tm.fired){tm.fired=true;beep();const nx=tm.next;setTimeout(()=>say('Repos terminé. '+(nx?'Au tour de : '+nx+'.':"C'est reparti.")),650);$('#timer').classList.add('end');$('#tLbl').textContent="C'est reparti ! "+tm.lbl.replace(/^Repos · /,'');setTimeout(()=>{if(tm&&tm.fired)stopT()},6000)}
+  if(left<=0&&!tm.fired){tm.fired=true;beep();const ne=tm.newEx;setTimeout(()=>say(ne?'Repos terminé. Exercice suivant.':'Repos terminé.'),650);$('#timer').classList.add('end');$('#tLbl').textContent="C'est reparti ! "+tm.lbl.replace(/^Repos · /,'');setTimeout(()=>{if(tm&&tm.fired)stopT()},6000)}
 }
 setInterval(loop,250);
 document.addEventListener('click',async ev=>{
@@ -524,7 +523,7 @@ document.addEventListener('click',async ev=>{
     if(allDone){stopT();toast('Toutes les séries sont faites : termine la séance en bas.');return}
     let nx;if(ex.ss)nx=s.ex[xi+1].n;else if(i<rows.length-1)nx=ex.n+' · série '+(i+2);else nx=(s.ex.slice(xi+1).find(x=>(st.cur.v[x.id]||[]).some(z=>!z[2]))||ex).n;
     if(xi>0&&s.ex[xi-1].ss&&i<rows.length-1)nx=s.ex[xi-1].n+' · série '+(i+2);
-    startT(ex.r,'Repos · ensuite : '+nx,nx);
+    startT(ex.r,'Repos · ensuite : '+nx,nx,i===rows.length-1&&!ex.ss);
   }
   else if(a==='add'){const rows=st.cur.v[b.dataset.e],l=rows[rows.length-1];rows.push([l?l[0]:'','',0]);saveDraft();render()}
   else if(a==='finish')finish();
@@ -532,7 +531,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='t-15'&&tm){tm.end-=15000;loop()}
   else if(a==='t+15'&&tm){tm.end+=15000;tm.tot+=15;loop()}
   else if(a==='tskip')stopT();
-  else if(a==='vtest'){if(!voiceOn){voiceOn=true;ls.set('ck-voice',true);render()}ttsOff=false;say('Repos terminé. Au tour de : squat, série 2.')}
+  else if(a==='vtest'){if(!voiceOn){voiceOn=true;ls.set('ck-voice',true);render()}ttsOff=false;say('Repos terminé.')}
   else if(a==='export'){try{const blob=new Blob([JSON.stringify({app:'carnet-muscu',v:1,hist:st.hist.map(({_id,...w})=>w),prof:st.prof},null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='carnet-muscu-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Fichier exporté')}catch(e){toast("Export impossible ici.")}}
   else if(a==='synow'){if(!navigator.onLine)toast('Pas de réseau pour l’instant.');await syncNow();if(!syMsg)toast('Synchronisé')}
   else if(a==='syoff'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Déconnecter cet appareil'}},3000);return}SY=null;syMsg='';ls.del('ck-sync');render();toast('Appareil déconnecté : tes données restent ici et dans le gist.')}
