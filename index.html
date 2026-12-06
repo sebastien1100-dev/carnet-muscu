@@ -374,9 +374,12 @@ function start(key){
     S[key].ex.forEach(ex=>{const n=dl?Math.max(2,Math.round(ex.s*.6)):ex.s,g=sugg(ex),kg=g?(g.up??g.kg):'';v[ex.id]=Array.from({length:n},()=>[kg?String(kg).replace('.',','):'','',0])});
     st.cur={key,ts:Date.now(),date:ymd(new Date()),dl,v};saveDraft();
   }
-  st.view='session';lock();render();scrollTo(0,0);
+  st.view='session';render();scrollTo(0,0);
 }
-async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let wakeMode=['non','ses','app'].includes(ls.get('ck-wake'))?ls.get('ck-wake'):'ses',wlBusy=false;
+const WAKE=[['non','Jamais'],['ses','Pendant une séance'],['app','Toujours']];
+async function lock(){if(wl||wlBusy||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;wlBusy=true;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}wlBusy=false}
+function wakeSync(){const want=wakeMode==='app'||(wakeMode==='ses'&&st.view==='session'&&!!st.cur);if(want)lock();else if(wl){try{wl.release()}catch(e){}wl=null}}
 async function finish(){
   const c=st.cur,ex=[];
   S[c.key].ex.forEach(e=>{const sets=(c.v[e.id]||[]).filter(r=>r[2]).map(r=>[nf(r[0]),nf(r[1])]);if(sets.length)ex.push({id:e.id,sets})});
@@ -384,7 +387,6 @@ async function finish(){
   const w={type:'w',key:c.key,date:c.date,ts:c.ts,end:Date.now(),ex};
   if(!st.prof.start){st.prof.start=ymd(mon(pd(c.date)));st.prof.startAt=Date.now();saveProf()}
   st.hist.unshift(w);st.cur=null;ls.del('ck-draft');stopT();st.view='home';
-  try{wl&&wl.release()}catch(e){}
   render();scrollTo(0,0);
   try{await saveW(w);toast('Séance enregistrée : '+ex.reduce((a,e)=>a+e.sets.length,0)+' séries')}catch(e){fail(e)}
 }
@@ -501,7 +503,10 @@ const SAVE_C=`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="mar
 function uiV(){const cur=ACC[UI.acc]?UI.acc:'rouge';
   return`<section class="card"><h3>Apparence</h3><p class="tip" style="margin:4px 0 0">${SY&&SY.token?'Synchronisée avec tes autres appareils.':'Synchronisée dès que tu actives la synchronisation.'}</p>
   <fieldset><legend>Thème</legend><div class="tg2">${THM.map(([k,l])=>`<button type="button" data-act="uith" data-k="${k}" aria-pressed="${(UI.th||'')===k}"${(UI.th||'')===k?' class="on"':''}>${l}</button>`).join('')}</div></fieldset>
-  <fieldset><legend>Couleur</legend><div class="sw">${Object.entries(ACC).map(([k,a])=>`<button type="button" class="swb${cur===k?' on':''}" data-act="uiacc" data-k="${k}" aria-pressed="${cur===k}"><i style="background:light-dark(${a[1]},${a[2]})"></i><span>${a[0]}</span></button>`).join('')}</div></fieldset></section>`}
+  <fieldset><legend>Couleur</legend><div class="sw">${Object.entries(ACC).map(([k,a])=>`<button type="button" class="swb${cur===k?' on':''}" data-act="uiacc" data-k="${k}" aria-pressed="${cur===k}"><i style="background:light-dark(${a[1]},${a[2]})"></i><span>${a[0]}</span></button>`).join('')}</div></fieldset></section>
+  <section class="card"><h3>Écran toujours allumé</h3><p class="tip" style="margin:4px 0 0">Empêche le téléphone de se mettre en veille et de se verrouiller tant que l’appli est affichée. Réglage propre à cet appareil.</p>
+  <fieldset><legend>Garder l’écran allumé</legend><div class="tg2">${WAKE.map(([k,l])=>`<button type="button" data-act="wake" data-k="${k}" aria-pressed="${wakeMode===k}"${wakeMode===k?' class="on"':''}>${l}</button>`).join('')}</div></fieldset>
+  <p class="tip" style="margin:8px 0 0">${!('wakeLock' in navigator)?'Ton navigateur ne permet pas de garder l’écran allumé. Sur iPhone, il faut iOS 16.4 ou plus récent ; sur Android, Chrome ou Edge.':wakeMode==='app'?'L’écran reste allumé sur toutes les pages de l’appli. Il se met de nouveau en veille dès que tu changes d’appli ou que tu verrouilles toi-même le téléphone. Consomme un peu plus de batterie.':wakeMode==='ses'?'L’écran reste allumé pendant une séance en cours, de « Commencer » à « Terminer ».':'Le téléphone se met en veille selon ses réglages habituels.'}</p></section>`}
 function profilV(){
   const u=st.prof.user||{},body=st.prof.body.slice().sort((a,c)=>a.d<c.d?-1:1),pw=body.filter(e=>e.w),pt=body.filter(e=>e.t);
   const w=pw.length?pw[pw.length-1].w:null,t=pt.length?pt[pt.length-1].t:null,h=+u.h||null,goal=+u.goal||null,ag=ageOf(u.born);
@@ -775,6 +780,7 @@ function render(){
   $('#app').className=st.view==='suivi'||st.view==='profil'||st.view==='lib'?'wide':'';mountFigs();if(st.view==='lib')filterLib();
   $('#nav').hidden=st.view==='session'||st.view==='edit';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
+  wakeSync();
 }
 function beep(){try{if(!ac)return;const t=ac.currentTime;[0,.28,.56].forEach((o,k)=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=k===2?1320:880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.5,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.2);os.connect(g).connect(ac.destination);os.start(t+o);os.stop(t+o+.22)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
 function startT(sec,lbl,next,newEx){tm={end:Date.now()+sec*1000,tot:sec,lbl,next,newEx:!!newEx,fired:false};const el=$('#timer');el.hidden=false;el.classList.remove('end');$('#tLbl').textContent=lbl;loop()}
@@ -810,6 +816,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='t-15'&&tm){tm.end-=15000;loop()}
   else if(a==='t+15'&&tm){tm.end+=15000;tm.tot+=15;loop()}
   else if(a==='tskip')stopT();
+  else if(a==='wake'){wakeMode=b.dataset.k;ls.set('ck-wake',wakeMode);render();toast(wakeMode==='non'?'Écran : veille normale':wakeMode==='ses'?'Écran allumé pendant les séances':'Écran toujours allumé dans l’appli')}
   else if(a==='vtest'){if(!voiceOn){voiceOn=true;ls.set('ck-voice',true);render()}ttsOff=false;say('Repos terminé.')}
   else if(a==='export'){try{const blob=new Blob([JSON.stringify({app:'carnet-muscu',v:1,hist:st.hist.map(({_id,...w})=>w),prof:st.prof},null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='carnet-muscu-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Fichier exporté')}catch(e){toast("Export impossible ici.")}}
   else if(a==='synow'){if(!navigator.onLine)toast('Pas de réseau pour l’instant.');await syncNow();if(!syMsg)toast('Synchronisé')}
@@ -869,11 +876,11 @@ if(ev.target.id==='syf'){ev.preventDefault();const t=($('#sytok').value||'').tri
   if(!w&&!t)return toast('Indique ton poids ou ton tour de taille.');
   const ex=st.prof.body.find(e=>e.d===d),n=ex||{d};if(w)n.w=w;if(t)n.t=t;n.u=Date.now();if(!ex)st.prof.body.push(n);saveProf();render();toast('Mesure ajoutée')});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&st.pick){const k=st.pick;st.pick=false;render();const pb=document.querySelector(`.pickb[data-p="${k}"]`);if(pb)pb.focus()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(st.view==='session')lock();schedSync(300)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wakeSync();schedSync(300)}});
 window.addEventListener('online',()=>schedSync(300));
 setInterval(()=>{if(document.visibilityState==='visible')schedSync(0)},120000);
 const tipH=e=>{const f=e.target&&e.target.closest?e.target.closest('.fig'):null;document.querySelectorAll('.tipb').forEach(t=>{if(t.parentNode!==f)t.remove()});if(!f||!f._hit||!f._hit.length)return;const r=f.getBoundingClientRect(),x=e.clientX-r.left;let b=f._hit[0];for(const p of f._hit)if(Math.abs(p.x-x)<Math.abs(b.x-x))b=p;let t=f.querySelector('.tipb');if(!t){t=document.createElement('div');t.className='tipb';f.appendChild(t)}t.textContent=b.txt;t.style.left=Math.min(Math.max(b.x,80),r.width-80)+'px';t.style.top=Math.max(0,b.y-40)+'px'};
-document.addEventListener('pointermove',tipH);document.addEventListener('pointerdown',tipH);
+document.addEventListener('pointerdown',()=>{if(!wl)wakeSync()},{passive:true});document.addEventListener('pointermove',tipH);document.addEventListener('pointerdown',tipH);
 render();init();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
