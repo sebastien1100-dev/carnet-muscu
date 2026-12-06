@@ -715,8 +715,10 @@ const UL=[['reps','reps','répétitions'],['s','sec','secondes'],['m','m','mètr
 const norm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const usedIn=(id,P)=>ORDER.filter(k=>(P||S)[k].ex.some(e=>e.id===id));
 const LX=[{id:'hs',n:'Hack squat',u:'reps',g:'Jambes',tip:'Dos bien plaqué, descends sous la parallèle',r:120,inc:5}];
-const libDead=()=>(st.prof.lib||[]).filter(x=>x.del);
-function getLib(P){P=P||S;const raw=st.prof.lib||[],L=raw.filter(x=>!x.del).map(x=>({...x})),have=new Set(raw.map(x=>x.id));ORDER.forEach(k=>P[k].ex.forEach(e=>{if(!have.has(e.id)){have.add(e.id);L.push({id:e.id,n:e.n,u:e.u,g:GDEF[e.id]||'Autre',tip:e.tip||'',r:e.r,inc:e.inc})}}));LX.forEach(x=>{if(!have.has(x.id)){have.add(x.id);L.push({...x})}});return L}
+const libDead=()=>[];
+const libOrig=id=>{for(const k of ORDER){const e=DEF[k].ex.find(y=>y.id===id);if(e)return{id,n:e.n,u:e.u,g:GDEF[id]||'Autre',tip:e.tip||'',r:e.r,inc:e.inc}}const x=LX.find(y=>y.id===id);return x?{...x}:null};
+function resetLx(ids){const L=getLib(),P=clone(S);let n=0;ids.forEach(id=>{const d=libOrig(id);if(!d)return;const j=L.findIndex(x=>x.id===id);if(j>=0)L[j]=d;n++;ORDER.forEach(k=>P[k].ex.forEach(e=>{if(e.id===id){Object.assign(e,{n:d.n,u:d.u,r:d.r,inc:d.inc});if(d.tip)e.tip=d.tip;else delete e.tip}}))});commitLib(L,P);return n}
+function getLib(P){P=P||S;const raw=(st.prof.lib||[]).filter(x=>!x.del),L=raw.map(x=>({...x})),have=new Set(raw.map(x=>x.id));[P,DEF].forEach(Q=>ORDER.forEach(k=>Q[k].ex.forEach(e=>{if(!have.has(e.id)){have.add(e.id);L.push({id:e.id,n:e.n,u:e.u,g:GDEF[e.id]||'Autre',tip:e.tip||'',r:e.r,inc:e.inc})}})));LX.forEach(x=>{if(!have.has(x.id)){have.add(x.id);L.push({...x})}});return L}
 const libEntry=x=>{const lo=x.u==='reps'?8:30,hi=x.u==='reps'?12:x.u==='s'?45:40,e={id:x.id,n:x.n,s:3,lo,hi,u:x.u,r:x.r,inc:x.inc,ss:false};if(x.tip)e.tip=x.tip;return e};
 function commitLib(L,P){S=P;const ids=new Set(L.map(x=>x.id));st.prof.lib=L.map(({id,n,u,g,tip,r,inc,del})=>del?{id,del:1}:{id,n,u,g,tip:tip||'',r,inc}).concat(libDead().filter(x=>!ids.has(x.id)));st.prof.libAt=Date.now();st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf()}
 function libForm(){
@@ -727,12 +729,12 @@ function libForm(){
   <div class="eg" style="margin-top:14px"><fieldset class="uf"><legend>Unité</legend><div class="seg sm">${rg('lx-u',UL,f.u,'u')}</div></fieldset><label class="f">Repos (s)<input id="lx-r" data-lf="r" inputmode="numeric" value="${esc(f.r)}"></label><label class="f">Palier (kg)<input id="lx-i" data-lf="inc" inputmode="decimal" value="${esc(String(f.inc).replace('.',','))}"></label></div>
   <label class="f">Conseil (facultatif)<input id="lx-t" data-lf="tip" value="${esc(f.tip||'')}" placeholder="ex. coudes près du corps" maxlength="140"></label>
   <fieldset><legend>Dans les séances</legend><div class="seg">${ORDER.map(k=>`<label><input type="checkbox" data-lf="in" value="${k}"${f.in.includes(k)?' checked':''}><span>${k} · ${esc(S[k].n)}</span></label>`).join('')}</div><p class="tip">Une séance qui le reçoit l’ajoute à la fin, en 3 séries. Ajuste séries et répétitions dans « Modifier les séances ».</p></fieldset>
-  <div class="foot"><button class="btn">${nw?'Créer l’exercice':'Enregistrer'}</button><button type="button" class="btn ghost" data-act="lxcancel">Annuler</button>${nw?'':'<button type="button" class="btn ghost dang" data-act="lxdel">Supprimer l’exercice</button><p class="tip" style="margin:0">Supprimer le retire de la bibliothèque et des séances. Son historique reste dans les stats.</p>'}</div></form>`;
+  <div class="foot"><button class="btn">${nw?'Créer l’exercice':'Enregistrer'}</button><button type="button" class="btn ghost" data-act="lxcancel">Annuler</button>${nw?'':libOrig(f.id)?'<button type="button" class="btn ghost" data-act="lxreset">Rétablir l’original</button><p class="tip" style="margin:0">Exercice d’origine : il se modifie mais ne se supprime pas. « Rétablir l’original » remet son nom, son groupe, son unité, son repos, son palier et son conseil d’origine. Ses séances et son historique ne changent pas. Pour le retirer d’une séance, décoche-la.</p>':'<button type="button" class="btn ghost dang" data-act="lxdel">Supprimer l’exercice</button><p class="tip" style="margin:0">Exercice créé par toi : le supprimer le retire de la bibliothèque et des séances. Son historique reste dans les stats.</p>'}</div></form>`;
 }
 function libV(){
   const L=getLib(),byG=GROUPS.map(g=>({g,xs:L.filter(x=>(GROUPS.includes(x.g)?x.g:'Autre')===g).sort((a,b)=>a.n.localeCompare(b.n,'fr'))})).filter(o=>o.xs.length);
   const row=x=>{const us=usedIn(x.id);return`<button class="lr${st.lx===x.id?' on':''}" data-act="lxed" data-id="${esc(x.id)}" data-q="${esc(norm(x.n))}">${pic(x.n,x.g)}<span><b>${esc(x.n)}</b><small>${(UL.find(u=>u[0]===x.u)||UL[0])[2]}, repos ${restTxt(+x.r||0)}${+x.inc?', palier '+esc(fx(+x.inc))+' kg':''}</small></span><span class="us">${us.length?us.map(k=>`<span class="disk xs">${k}</span>`).join(''):'<span class="mut" style="font-size:13px">hors séance</span>'}</span></button>`};
-  const side=st.lx?libForm():`<section class="card"><h3>Ta bibliothèque</h3><p class="tip" style="margin:6px 0 0">Chaque exercice est défini une fois ici : nom, groupe musculaire, unité, repos et palier de charge. Coche les séances où il apparaît. Modifier un exercice met à jour toutes ses séances, et son historique est conservé.</p></section>`;
+  const side=st.lx?libForm():`<section class="card"><h3>Ta bibliothèque</h3><p class="tip" style="margin:6px 0 0">Chaque exercice est défini une fois ici : nom, groupe musculaire, unité, repos et palier de charge. Coche les séances où il apparaît. Modifier un exercice met à jour toutes ses séances, et son historique est conservé.</p><p class="tip" style="margin:10px 0 0">Les exercices d’origine ne se suppriment pas, mais chacun peut être rétabli. Le bouton ci-dessous les rétablit tous d’un coup. Tes exercices créés, tes séances et ton historique ne changent pas.</p><button type="button" class="btn ghost" data-act="lxresetall" style="margin-top:10px">Rétablir tous les exercices d’origine</button></section>`;
   return`<h1>Exercices</h1><p class="sub">${L.length} exercices dans ta bibliothèque. Touche-en un pour le modifier.</p>
   <div class="lbar"><input id="libq" type="search" placeholder="Rechercher un exercice" value="${esc(st.lq||'')}" aria-label="Rechercher un exercice" autocomplete="off"><button class="btn" data-act="lxnew">+ Nouvel exercice</button></div>
   <div class="cols lc${st.lx?' rf':''}"><div class="col">${byG.map(o=>`<section class="lg2"><h3 class="sh">${o.g} <span class="mut">${o.xs.length}</span></h3><div class="hl">${o.xs.map(row).join('')}</div></section>`).join('')}<p class="empty" id="libnone" hidden>Aucun exercice ne correspond à ta recherche.</p></div><div class="col">${side}</div></div>`;
@@ -751,9 +753,9 @@ function saveLx(){
   const nw=st.lx==='new';commitLib(L,P);st.lx=null;st.lf=null;render();toast(nw?'Exercice créé':'Exercice enregistré');
 }
 function delLx(){
-  const id=st.lf.id,P=clone(S);
+  const id=st.lf.id,P=clone(S);if(libOrig(id))return toast('Un exercice d’origine ne se supprime pas : modifie-le ou rétablis-le.');
   for(const k of ORDER){const ex=P[k].ex,i=ex.findIndex(e=>e.id===id);if(i<0)continue;if(ex.length===1)return toast('La séance '+k+' doit garder au moins un exercice.');ex.splice(i,1);ex[ex.length-1].ss=false}
-  commitLib(getLib().filter(x=>x.id!==id).concat(LX.some(x=>x.id===id)?[{id,del:1}]:[]),P);st.lx=null;st.lf=null;render();toast('Exercice supprimé');
+  commitLib(getLib().filter(x=>x.id!==id),P);st.lx=null;st.lf=null;render();toast('Exercice supprimé');
 }
 function openEdit(k){st.back=st.view;st.ed=clone(S);st.ek=k;st.view='edit';render();scrollTo(0,0)}
 function saveEdit(){
@@ -835,6 +837,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='lxnew'){st.lx='new';st.lf={id:'x'+Date.now().toString(36),n:'',u:'reps',g:'Autre',tip:'',r:90,inc:2.5,in:[]};render();scrollTo(0,0);const n=$('#lx-n');n&&n.focus()}
   else if(a==='lxed'){const x=getLib().find(y=>y.id===b.dataset.id);if(x){st.lx=x.id;st.lf={...x,in:usedIn(x.id)};render();if(innerWidth<900)scrollTo(0,0)}}
   else if(a==='lxcancel'){st.lx=null;st.lf=null;render()}
+  else if(a==='lxreset'||a==='lxresetall'){if(!b.dataset.arm){b.dataset.arm=1;const o=b.textContent;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent=o}},3000);return}
+    if(a==='lxreset'){resetLx([st.lf.id]);st.lx=null;st.lf=null;render();toast('Exercice rétabli')}else{const n=resetLx(getLib().map(x=>x.id).filter(id=>libOrig(id)));render();toast(n+' exercices d’origine rétablis')}}
   else if(a==='lxdel'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour supprimer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Supprimer l’exercice'}},3000);return}delLx()}
   else if(a==='mv'){const l=st.ed[st.ek].ex,i=+b.dataset.x,j=i+ +b.dataset.d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];render()}
   else if(a==='rmx'){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Supprimer';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕'}},3000);return}st.ed[st.ek].ex.splice(+b.dataset.x,1);render()}
