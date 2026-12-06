@@ -5,6 +5,7 @@ Application web de suivi de séances de musculation, utilisable sur téléphone 
 - **Aujourd'hui** : la séance du jour selon le planning, séries à cocher, charges proposées d'après la dernière fois, minuteur de repos avec bip, vibration et annonce vocale.
 - **Stats** : volume par semaine, régularité sur 12 semaines, progression et 1RM estimé par exercice, records, historique détaillé, poids et tour de taille.
 - **Profil** : prénom, genre, date de naissance, taille, poids, poids visé, objectif et niveau, avec IMC, rapport tour de taille / taille, suivi de l'objectif de poids et force relative.
+- **Bibliothèque d'exercices** (onglet Exercices) : créer, modifier, supprimer un exercice (nom, groupe musculaire, unité, repos, palier, conseil) et choisir les séances où il apparaît.
 - **Programme modifiable** : exercices, séries, répétitions, repos, paliers de charge, supersets.
 - **Hors connexion** : une fois ouverte, l'application fonctionne sans réseau et peut s'installer comme une appli (écran d'accueil du téléphone, ou « Installer » dans Chrome/Edge sur l'ordinateur).
 
