@@ -274,6 +274,8 @@ function applyUI(){const r=document.documentElement,a=ACC[UI.acc]||ACC.rouge;
   el.textContent=ACC[UI.acc]&&UI.acc!=='rouge'?`:root{--red:light-dark(${a[1]},${a[2]});--redbg:light-dark(${a[3]},${a[4]})}`:'';
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
 applyUI();
+function uiFromProf(){if(st.prof&&st.prof.ui&&JSON.stringify(st.prof.ui)!==JSON.stringify(UI)){UI={...st.prof.ui};ls.set('ck-ui',UI);applyUI()}}
+function setUI(k,v){UI[k]=v;ls.set('ck-ui',UI);applyUI();st.prof.ui={th:UI.th||'',acc:UI.acc||'rouge'};st.prof.uiAt=Date.now();saveProf();render()}
 let st={view:'home',hist:[],prof:{start:null,body:[]},cur:null,mode:'load',sel:null};
 let db=null,uid=null,tm=null,ac=null,wl=null,pq=Promise.resolve();
 let tts=null,ttsOff=false,unlocked=false,voiceOn=ls.get('ck-voice')!==false;
@@ -295,8 +297,8 @@ function mergeData(L,R){
   [...(R.hist||[]),...(L.hist||[])].forEach(w=>{if(w&&w.type==='w'&&Array.isArray(w.ex)&&!del.has(w.ts))m.set(w.ts,w)});
   const dB={};[...(rp.delB||[]),...(lp.delB||[])].forEach(x=>{if(x&&x.d&&(!dB[x.d]||x.u>dB[x.d]))dB[x.d]=x.u});
   const bm={};[...(rp.body||[]),...(lp.body||[])].forEach(e=>{if(!e||!e.d)return;const o=bm[e.d];if(!o||(e.u||0)>=(o.u||0))bm[e.d]=e});
-  const lb=(lp.libAt||0)>=(rp.libAt||0)?lp:rp,up=(lp.userAt||0)>=(rp.userAt||0)?lp:rp,sp=(lp.startAt||0)>=(rp.startAt||0)?lp:rp,pp=(lp.progAt||0)>=(rp.progAt||0)?lp:rp;
-  return{hist:[...m.values()].sort((a,b)=>b.ts-a.ts),prof:{start:sp.start||lp.start||rp.start||null,startAt:sp.startAt||0,prog:pp.prog||lp.prog||rp.prog||null,progAt:pp.progAt||0,user:up.user||lp.user||rp.user||null,userAt:up.userAt||0,lib:lb.lib||lp.lib||rp.lib||null,libAt:lb.libAt||0,
+  const ub=(lp.uiAt||0)>=(rp.uiAt||0)?lp:rp,lb=(lp.libAt||0)>=(rp.libAt||0)?lp:rp,up=(lp.userAt||0)>=(rp.userAt||0)?lp:rp,sp=(lp.startAt||0)>=(rp.startAt||0)?lp:rp,pp=(lp.progAt||0)>=(rp.progAt||0)?lp:rp;
+  return{hist:[...m.values()].sort((a,b)=>b.ts-a.ts),prof:{start:sp.start||lp.start||rp.start||null,startAt:sp.startAt||0,prog:pp.prog||lp.prog||rp.prog||null,progAt:pp.progAt||0,user:up.user||lp.user||rp.user||null,userAt:up.userAt||0,lib:lb.lib||lp.lib||rp.lib||null,libAt:lb.libAt||0,ui:ub.ui||lp.ui||rp.ui||null,uiAt:ub.uiAt||0,
     body:Object.values(bm).filter(e=>!(dB[e.d]&&(e.u||0)<=dB[e.d])),del:[...del].slice(-500),delB:Object.entries(dB).map(([d,u])=>({d,u}))}};
 }
 const packD=()=>({hist:st.hist.map(({_id,...w})=>w),prof:st.prof});
@@ -306,7 +308,7 @@ async function syncNow(){
   try{
     if(!SY.id){SY.id=await findGist();if(!SY.id){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Carnet de muscu : données de l’application (ne pas supprimer)',public:false,files:{[GF]:{content:JSON.stringify({app:'carnet-muscu',v:2,...packD()})}}})});SY.id=g.id}ls.set('ck-sync',SY)}
     const R=await readGist(),was=JSON.stringify(packD());
-    if(R&&Array.isArray(R.hist)){const M=mergeData(packD(),R);st.hist=M.hist;st.prof=M.prof;applyProg(st.prof.prog);ls.set('ck-data',packD())}
+    if(R&&Array.isArray(R.hist)){const M=mergeData(packD(),R);st.hist=M.hist;st.prof=M.prof;applyProg(st.prof.prog);uiFromProf();ls.set('ck-data',packD())}
     const now=JSON.stringify(packD());
     if(!R||JSON.stringify({hist:R.hist,prof:R.prof})!==now)await gh('/gists/'+SY.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify({app:'carnet-muscu',v:2,...packD()})}}})});
     SY.last=Date.now();ls.set('ck-sync',SY);syMsg='';
@@ -324,10 +326,10 @@ function syncV(){
   if(SY&&SY.token)return`<section class="card"><h3>Synchronisation</h3><p class="tip" style="margin:6px 0 4px">Téléphone et ordinateur partagent les mêmes séances et mesures via un gist secret de ton compte GitHub.</p><p id="syst" style="margin:0 0 10px;font-weight:600">${esc(syStatus())}</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="synow">Synchroniser maintenant</button><button class="btn ghost" data-act="syoff">Déconnecter cet appareil</button></div></section>`;
   return`<section class="card"><h3>Synchronisation téléphone ↔ ordinateur</h3><p class="tip" style="margin:6px 0 8px">Tes données sont copiées dans un gist secret de ton compte GitHub : chaque appareil connecté avec le même jeton les retrouve et les met à jour tout seul.</p><ol class="steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Carnet%20de%20muscu" target="_blank" rel="noopener">Crée un jeton GitHub</a> : laisse seulement la case « gist » cochée, choisis la durée (« No expiration » pour ne plus y penser), puis « Generate token ».</li><li>Copie le jeton (il commence par ghp_) et colle-le ci-dessous, sur le téléphone et sur l’ordinateur.</li></ol><form id="syf" class="syf"><label class="f">Jeton GitHub<input id="sytok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label><button class="btn">Connecter</button></form></section>`;
 }
-function saveProf(){if(st.mode!=='cloud')return saveLocal();const p={type:'p',start:st.prof.start,body:st.prof.body.slice(),prog:st.prof.prog||null,user:st.prof.user||null,userAt:st.prof.userAt||0,lib:st.prof.lib||null,libAt:st.prof.libAt||0};pq=pq.then(()=>db.doc('data/users/'+uid+'/profile').set(p)).catch(fail)}
+function saveProf(){if(st.mode!=='cloud')return saveLocal();const p={type:'p',start:st.prof.start,body:st.prof.body.slice(),prog:st.prof.prog||null,user:st.prof.user||null,userAt:st.prof.userAt||0,lib:st.prof.lib||null,libAt:st.prof.libAt||0,ui:st.prof.ui||null,uiAt:st.prof.uiAt||0};pq=pq.then(()=>db.doc('data/users/'+uid+'/profile').set(p)).catch(fail)}
 async function saveW(w){if(st.mode!=='cloud')return saveLocal();const id='w'+w.ts;w._id=id;const{_id,...b}=w;await db.collection('data/users/'+uid).doc(id).set(b)}
 async function delW(w){if(w)(st.prof.del=st.prof.del||[]).push(w.ts);st.hist=st.hist.filter(x=>x!==w);if(st.mode!=='cloud')return saveLocal();try{await db.collection('data/users/'+uid).doc(w._id||('w'+w.ts)).delete()}catch(e){fail(e)}}
-function useLocal(){if(st.mode!=='load')return;const d=ls.get('ck-data')||{};st.hist=d.hist||[];st.prof=d.prof||{start:null,body:[]};applyProg(st.prof.prog);st.mode='local';render();schedSync(300)}
+function useLocal(){if(st.mode!=='load')return;const d=ls.get('ck-data')||{};st.hist=d.hist||[];st.prof=d.prof||{start:null,body:[]};applyProg(st.prof.prog);st.mode='local';uiFromProf();render();schedSync(300)}
 async function init(){
   st.cur=ls.get('ck-draft');if(st.cur)st.view='session';
   const to=setTimeout(useLocal,10000);
@@ -338,8 +340,8 @@ async function init(){
       const snap=await d.collection('data/users/'+id).get();
       if(st.mode!=='load')return;
       clearTimeout(to);db=d;uid=id;st.hist=[];
-      snap.docs.forEach(x=>{const v=x.data();if(!v)return;if(x.id==='profile'){st.prof={lib:v.lib||null,libAt:v.libAt||0,user:v.user||null,userAt:v.userAt||0,start:v.start||null,body:Array.isArray(v.body)?v.body:[],prog:v.prog||null};applyProg(st.prof.prog)}else if(v.type==='w'&&Array.isArray(v.ex))st.hist.push({...v,_id:x.id})});
-      st.hist.sort((a,b)=>b.ts-a.ts);st.mode='cloud';render();return;
+      snap.docs.forEach(x=>{const v=x.data();if(!v)return;if(x.id==='profile'){st.prof={ui:v.ui||null,uiAt:v.uiAt||0,lib:v.lib||null,libAt:v.libAt||0,user:v.user||null,userAt:v.userAt||0,start:v.start||null,body:Array.isArray(v.body)?v.body:[],prog:v.prog||null};applyProg(st.prof.prog)}else if(v.type==='w'&&Array.isArray(v.ex))st.hist.push({...v,_id:x.id})});
+      st.hist.sort((a,b)=>b.ts-a.ts);st.mode='cloud';uiFromProf();render();return;
     }
   }catch(e){}
   clearTimeout(to);useLocal();
@@ -483,7 +485,7 @@ const ageOf=b=>{if(!b)return null;const d=pd(b),n=new Date();let a=n.getFullYear
 const f2=v=>v.toFixed(2).replace('.',',');
 const SAVE_C=`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="margin:6px 0 10px">Exporte tes séances et mesures dans un fichier, puis importe-le sur un autre appareil (téléphone ↔ ordinateur).</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="export">Exporter</button><label class="btn ghost" for="impf">Importer</label><input type="file" id="impf" accept="application/json,.json" hidden></div></section>`;
 function uiV(){const cur=ACC[UI.acc]?UI.acc:'rouge';
-  return`<section class="card"><h3>Apparence</h3><p class="tip" style="margin:4px 0 0">Réglée sur cet appareil.</p>
+  return`<section class="card"><h3>Apparence</h3><p class="tip" style="margin:4px 0 0">${SY&&SY.token?'Synchronisée avec tes autres appareils.':'Synchronisée dès que tu actives la synchronisation.'}</p>
   <fieldset><legend>Thème</legend><div class="tg2">${THM.map(([k,l])=>`<button type="button" data-act="uith" data-k="${k}" aria-pressed="${(UI.th||'')===k}"${(UI.th||'')===k?' class="on"':''}>${l}</button>`).join('')}</div></fieldset>
   <fieldset><legend>Couleur</legend><div class="sw">${Object.entries(ACC).map(([k,a])=>`<button type="button" class="swb${cur===k?' on':''}" data-act="uiacc" data-k="${k}" aria-pressed="${cur===k}"><i style="background:light-dark(${a[1]},${a[2]})"></i><span>${a[0]}</span></button>`).join('')}</div></fieldset></section>`}
 function profilV(){
@@ -672,8 +674,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='syoff'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Déconnecter cet appareil'}},3000);return}SY=null;syMsg='';ls.del('ck-sync');render();toast('Appareil déconnecté : tes données restent ici et dans le gist.')}
   else if(a==='pick'){st.pick=!st.pick;render();if(st.pick){const o=document.querySelector('.po.on');if(o){o.scrollIntoView({block:'nearest'});o.focus()}}}
   else if(a==='pickx'){st.sel=b.dataset.id;st.pick=false;render();const pb=document.querySelector('.pickb');if(pb)pb.focus()}
-  else if(a==='uith'){UI.th=b.dataset.k;ls.set('ck-ui',UI);applyUI();render()}
-  else if(a==='uiacc'){UI.acc=b.dataset.k;ls.set('ck-ui',UI);applyUI();render()}
+  else if(a==='uith')setUI('th',b.dataset.k);
+  else if(a==='uiacc')setUI('acc',b.dataset.k);
   else if(a==='demo'){st.demo=demoData();st.sel=null;render()}
   else if(a==='undemo'){st.demo=null;st.sel=null;render()}
   else if(a==='selx'){st.sel=b.dataset.id;render();const p=document.getElementById('px');if(p)p.scrollIntoView({block:'start'})}
