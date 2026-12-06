@@ -169,7 +169,7 @@ details.hd small{display:block;color:var(--mut)}
 .sgb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,transparent 40%,color-mix(in srgb,var(--ok) 22%,transparent) 40% 80%,transparent 80%),var(--bg);overflow:hidden}
 .sgb i{display:block;height:100%;border-radius:5px}.sgb i.ok{background:var(--ok)}.sgb i.wn{background:var(--warn)}
 .disk.xs{width:26px;height:26px;font-size:15px;box-shadow:none}
-.lbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:16px}
+.lbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:16px}.lbar.addq{grid-template-columns:1fr;margin:10px 0 0}.pickl .po[hidden],.pickl .pg[hidden]{display:none!important}
 .lbar input{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif;padding:0 14px;width:100%}
 .lr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:58px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px}
 .lr small{display:block;color:var(--mut);font-size:13px}.lr:hover{border-color:var(--mut)}.lr.on{border-color:var(--red);background:var(--redbg)}
@@ -706,7 +706,7 @@ function editV(){
   return`<div class="bar"><button class="back" data-act="edcancel" aria-label="Annuler">‹</button><div class="t"><span class="mut">Modifier le programme</span><b>Séance ${k}</b></div></div>
   <div class="chips">${tabs}</div>
   <div class="card ex"><label class="f">Nom de la séance<input data-ed="sn" value="${esc(s.n)}"></label><label class="f" style="margin-top:8px">Consigne affichée en haut<input data-ed="note" value="${esc(s.note||'')}"></label></div>
-  <div class="exs">${cards}</div><button class="btn ghost wide" data-act="addx" aria-expanded="${!!st.addOpen}">+ Ajouter un exercice</button>${st.addOpen?(()=>{const inS=new Set(s.ex.map(e=>e.id)),L=getLib(st.ed).filter(x=>!inS.has(x.id)),gr=GROUPS.map(g=>({g,xs:L.filter(x=>(GROUPS.includes(x.g)?x.g:'Autre')===g)})).filter(o=>o.xs.length);return`<div class="pickl st">${gr.map(o=>`<div class="pg"><p class="pgh">${o.g}</p>${o.xs.map(x=>`<button type="button" class="po pw" data-act="addlib" data-id="${esc(x.id)}">${pic(x.n,x.g,'sm')}${esc(x.n)}</button>`).join('')}</div>`).join('')}<div class="pg"><p class="pgh">Autre</p><button type="button" class="po on" data-act="addnew">+ Créer un nouvel exercice</button></div></div>`})():''}
+  <div class="exs">${cards}</div><button class="btn ghost wide" data-act="addx" aria-expanded="${!!st.addOpen}">+ Ajouter un exercice</button>${st.addOpen?(()=>{const inS=new Set(s.ex.map(e=>e.id)),L=getLib(st.ed).filter(x=>!inS.has(x.id)),gr=GROUPS.map(g=>({g,xs:L.filter(x=>(GROUPS.includes(x.g)?x.g:'Autre')===g)})).filter(o=>o.xs.length);const q=norm(st.aq||''),hit=x=>!q||norm(x.n+' '+x.g).includes(q),any=gr.some(o=>o.xs.some(hit));return`<div class="lbar addq"><input id="addq" type="search" placeholder="Rechercher un exercice à ajouter" value="${esc(st.aq||'')}" aria-label="Rechercher un exercice à ajouter" autocomplete="off"></div><p class="empty" id="addnone"${any?' hidden':''}>Aucun exercice ne correspond. Tu peux le créer ci-dessous.</p><div class="pickl st">${gr.map(o=>`<div class="pg"${o.xs.some(hit)?'':' hidden'}><p class="pgh">${o.g}</p>${o.xs.map(x=>`<button type="button" class="po pw" data-act="addlib" data-id="${esc(x.id)}" data-q="${esc(norm(x.n+' '+x.g))}"${hit(x)?'':' hidden'}>${pic(x.n,x.g,'sm')}${esc(x.n)}</button>`).join('')}</div>`).join('')}<div class="pg"><p class="pgh">Autre</p><button type="button" class="po on" data-act="addnew">+ Créer un nouvel exercice</button></div></div>`})():''}
   <p class="tip">Renommer un exercice garde son historique de charges. Pour repartir de zéro (nouvel exercice), supprime-le et ajoutes-en un nouveau.</p>
   <div class="foot"><button class="btn" data-act="edsave">Enregistrer les modifications</button><button class="btn ghost" data-act="edreset">Revenir au programme d'origine</button></div>`;
 }
@@ -740,6 +740,7 @@ function libV(){
   <div class="lbar"><input id="libq" type="search" placeholder="Rechercher un exercice" value="${esc(st.lq||'')}" aria-label="Rechercher un exercice" autocomplete="off"><button class="btn" data-act="lxnew">+ Nouvel exercice</button></div>
   <div class="cols lc${st.lx?' rf':''}"><div class="col">${byG.map(o=>`<section class="lg2"><h3 class="sh">${o.g} <span class="mut">${o.xs.length}</span></h3><div class="hl">${o.xs.map(row).join('')}</div></section>`).join('')}<p class="empty" id="libnone" hidden>Aucun exercice ne correspond à ta recherche.</p></div><div class="col">${side}</div></div>`;
 }
+function filterAdd(){const q=norm(st.aq);let any=false;document.querySelectorAll('.pickl.st .pg').forEach(g=>{const bs=g.querySelectorAll('.po[data-q]');if(!bs.length)return;let n=0;bs.forEach(b=>{const h=!!q&&!b.dataset.q.includes(q);b.hidden=h;if(!h)n++});g.hidden=!n;if(n)any=true});const e=$('#addnone');if(e)e.hidden=any}
 function filterLib(){const q=norm(st.lq);let any=false;document.querySelectorAll('.lg2').forEach(g=>{let n=0;g.querySelectorAll('.lr').forEach(r=>{const h=!!q&&!r.dataset.q.includes(q);r.hidden=h;if(!h)n++});g.hidden=!n;if(n)any=true});const e=$('#libnone');if(e)e.hidden=any}
 function saveLx(){
   const f=st.lf,n=String(f.n||'').trim(),L=getLib();
@@ -832,7 +833,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='ektab'){st.ek=b.dataset.k;render();scrollTo(0,0)}
   else if(a==='edcancel'){st.ed=null;st.view=st.back==='session'&&st.cur?'session':'home';render()}
   else if(a==='edsave')saveEdit();
-  else if(a==='addx'){st.addOpen=!st.addOpen;render()}
+  else if(a==='addx'){st.addOpen=!st.addOpen;st.aq='';render();if(st.addOpen&&innerWidth>=900){const i=$('#addq');i&&i.focus()}}
   else if(a==='addlib'){const x=getLib(st.ed).find(y=>y.id===b.dataset.id);if(x){const ex=st.ed[st.ek].ex;ex.push(libEntry(x));st.addOpen=false;render();toast(x.n+' ajouté à la séance '+st.ek)}}
   else if(a==='addnew'){st.ed[st.ek].ex.push({id:'x'+Date.now().toString(36),n:'Nouvel exercice',s:3,lo:8,hi:12,u:'reps',r:90,inc:2.5,ss:false});st.addOpen=false;render();const c=document.querySelectorAll('.exs .ex');c.length&&c[c.length-1].scrollIntoView({block:'center'})}
   else if(a==='lxnew'){st.lx='new';st.lf={id:'x'+Date.now().toString(36),n:'',u:'reps',g:'Autre',tip:'',r:90,inc:2.5,in:[]};render();scrollTo(0,0);const n=$('#lx-n');n&&n.focus()}
@@ -848,7 +849,7 @@ document.addEventListener('click',async ev=>{
 });
 function edIn(t){const s=st.ed[st.ek],f=t.dataset.ed;if(f==='sn')s.n=t.value;else if(f==='note')s.note=t.value;else{const e=s.ex[+t.dataset.x];e[f]=f==='ss'?t.checked:t.value}}
 function lfIn(t){const k=t.dataset.lf;if(k==='in'){const z=new Set(st.lf.in);t.checked?z.add(t.value):z.delete(t.value);st.lf.in=ORDER.filter(x=>z.has(x))}else st.lf[k]=t.value}
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='libq'){st.lq=t.value;filterLib();return}if(t.dataset&&t.dataset.lf&&st.lf){lfIn(t);return}if(t.dataset&&t.dataset.ed&&st.ed){edIn(t);return}if(t.dataset&&t.dataset.e&&st.cur){st.cur.v[t.dataset.e][+t.dataset.i][+t.dataset.f]=t.value;saveDraft()}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='libq'){st.lq=t.value;filterLib();return}if(t.id==='addq'){st.aq=t.value;filterAdd();return}if(t.dataset&&t.dataset.lf&&st.lf){lfIn(t);return}if(t.dataset&&t.dataset.ed&&st.ed){edIn(t);return}if(t.dataset&&t.dataset.e&&st.cur){st.cur.v[t.dataset.e][+t.dataset.i][+t.dataset.f]=t.value;saveDraft()}});
 async function importFile(f){
   try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.hist))throw 0;
     const have=new Set(st.hist.map(w=>w.ts)),add=d.hist.filter(w=>w&&w.type==='w'&&Array.isArray(w.ex)&&!have.has(w.ts));
