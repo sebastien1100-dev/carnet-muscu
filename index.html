@@ -144,6 +144,11 @@ details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
 .sh{margin:6px 0 10px}
+.tg2{display:flex;flex-wrap:wrap;gap:8px}.tg2 button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600}.tg2 button.on{background:var(--red);border-color:var(--red);color:#fff}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.swb{display:grid;justify-items:center;gap:6px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:13px;font-weight:600}
+.swb i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18),inset 0 0 0 9px rgba(255,255,255,.12)}
+.swb.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .gs{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}.gs.ok{background:var(--okbg);color:var(--ok)}.gs.wn{background:color-mix(in srgb,var(--warn) 18%,var(--card));color:var(--warn)}
 .gl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-size:15px}
 .sgw{display:grid;gap:6px}.sg{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:15px}.sg b{text-align:right;font-variant-numeric:tabular-nums}
@@ -260,6 +265,15 @@ function refreshNames(){ORDER.forEach(k=>DEF[k].ex.forEach(e=>{NAMES[e.id]=NAMES
 function applyProg(p){if(p&&ORDER.every(k=>p[k]&&Array.isArray(p[k].ex)&&p[k].ex.length))S=clone(p);else S=clone(DEF);refreshNames()}
 refreshNames();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ACC={rouge:['Rouge','#cf301d','#ff5a44','#fbe6e1','#3a1b17'],orange:['Orange','#c2570c','#f2762a','#fdeadb','#3a2414'],sarcelle:['Sarcelle','#0f766e','#1aa595','#dcf3f0','#0f2e2b'],bleu:['Bleu','#1d4ed8','#4f7cff','#e0e8fd','#17213d'],violet:['Violet','#6d28d9','#9a6cf5','#ece4fc','#261a40'],rose:['Rose','#be185d','#e5498f','#fbe3ee','#3a1427']};
+const THM=[['','Auto'],['light','Clair'],['dark','Sombre']];
+let UI=ls.get('ck-ui')||{};
+function applyUI(){const r=document.documentElement,a=ACC[UI.acc]||ACC.rouge;
+  if(UI.th){r.dataset.theme=UI.th;r.dataset.uith='1'}else if(r.dataset.uith){delete r.dataset.theme;delete r.dataset.uith}
+  let el=document.getElementById('accst');if(!el){el=document.createElement('style');el.id='accst';document.head.appendChild(el)}
+  el.textContent=ACC[UI.acc]&&UI.acc!=='rouge'?`:root{--red:light-dark(${a[1]},${a[2]});--redbg:light-dark(${a[3]},${a[4]})}`:'';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
+applyUI();
 let st={view:'home',hist:[],prof:{start:null,body:[]},cur:null,mode:'load',sel:null};
 let db=null,uid=null,tm=null,ac=null,wl=null,pq=Promise.resolve();
 let tts=null,ttsOff=false,unlocked=false,voiceOn=ls.get('ck-voice')!==false;
@@ -468,6 +482,10 @@ function goalV(u,w,pw){
 const ageOf=b=>{if(!b)return null;const d=pd(b),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a>0&&a<120?a:null};
 const f2=v=>v.toFixed(2).replace('.',',');
 const SAVE_C=`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="margin:6px 0 10px">Exporte tes séances et mesures dans un fichier, puis importe-le sur un autre appareil (téléphone ↔ ordinateur).</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="export">Exporter</button><label class="btn ghost" for="impf">Importer</label><input type="file" id="impf" accept="application/json,.json" hidden></div></section>`;
+function uiV(){const cur=ACC[UI.acc]?UI.acc:'rouge';
+  return`<section class="card"><h3>Apparence</h3><p class="tip" style="margin:4px 0 0">Réglée sur cet appareil.</p>
+  <fieldset><legend>Thème</legend><div class="tg2">${THM.map(([k,l])=>`<button type="button" data-act="uith" data-k="${k}" aria-pressed="${(UI.th||'')===k}"${(UI.th||'')===k?' class="on"':''}>${l}</button>`).join('')}</div></fieldset>
+  <fieldset><legend>Couleur</legend><div class="sw">${Object.entries(ACC).map(([k,a])=>`<button type="button" class="swb${cur===k?' on':''}" data-act="uiacc" data-k="${k}" aria-pressed="${cur===k}"><i style="background:light-dark(${a[1]},${a[2]})"></i><span>${a[0]}</span></button>`).join('')}</div></fieldset></section>`}
 function profilV(){
   const u=st.prof.user||{},body=st.prof.body.slice().sort((a,c)=>a.d<c.d?-1:1),pw=body.filter(e=>e.w),pt=body.filter(e=>e.t);
   const w=pw.length?pw[pw.length-1].w:null,t=pt.length?pt[pt.length-1].t:null,h=+u.h||null,goal=+u.goal||null,ag=ageOf(u.born);
@@ -491,7 +509,7 @@ function profilV(){
   const C=crunch(st.hist),L=['sq','dc','tb','mb'].filter(id=>C.rec[id]&&C.rec[id].e1>0);
   if(w&&L.length)R.push(`<div class="rep"><h3>Force relative</h3><p class="tip" style="margin:2px 0 4px">1RM estimé divisé par ton poids de corps</p>${L.map(id=>{const r=C.rec[id].e1/w;return`<div class="fr"><span>${esc(NAMES[id]||id)}</span><span class="frb"><i style="width:${Math.min(100,r/2.5*100)}%"></i></span><b>× ${f2(r)}</b></div>`}).join('')}</div>`);
   const sm=[ag?ag+' ans':'',h?esc(fx(h))+' cm':'',w?esc(fx(w))+' kg':'',osOf(u).map(v=>(OBJ.find(o=>o[0]===v)||[])[1]||'').join(', ').toLowerCase()].filter(Boolean).join(', ');
-  return`<h1>${u.n?'Profil de '+esc(u.n):'Ton profil'}</h1><p class="sub">${sm||'Renseigne-le une fois : il sert à calculer tes repères.'}</p><div class="cols${R.length?' rf':''}"><div class="col">${form}${SAVE_C}</div><div class="col"><section class="card"><h3 style="margin-bottom:12px">Tes repères</h3>${R.length?R.join(''):'<p class="empty">Renseigne ta taille et ton poids pour voir ton IMC, ton rapport tour de taille / taille et ta force relative.</p>'}</section>${goalV(u,w,pw)}${syncV()}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil'+(SY&&SY.token?' et synchronisées.':' uniquement.')+'</p>':''}`;
+  return`<h1>${u.n?'Profil de '+esc(u.n):'Ton profil'}</h1><p class="sub">${sm||'Renseigne-le une fois : il sert à calculer tes repères.'}</p><div class="cols${R.length?' rf':''}"><div class="col">${form}${SAVE_C}${uiV()}</div><div class="col"><section class="card"><h3 style="margin-bottom:12px">Tes repères</h3>${R.length?R.join(''):'<p class="empty">Renseigne ta taille et ton poids pour voir ton IMC, ton rapport tour de taille / taille et ta force relative.</p>'}</section>${goalV(u,w,pw)}${syncV()}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil'+(SY&&SY.token?' et synchronisées.':' uniquement.')+'</p>':''}`;
 }
 function pickV(ids){
   const seen=new Set(),gr=ORDER.map(k=>({k,n:S[k].n,ids:S[k].ex.map(e=>e.id).filter(id=>ids.includes(id)&&!seen.has(id)&&seen.add(id))})).filter(g=>g.ids.length);
@@ -654,6 +672,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='syoff'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Déconnecter cet appareil'}},3000);return}SY=null;syMsg='';ls.del('ck-sync');render();toast('Appareil déconnecté : tes données restent ici et dans le gist.')}
   else if(a==='pick'){st.pick=!st.pick;render();if(st.pick){const o=document.querySelector('.po.on');if(o){o.scrollIntoView({block:'nearest'});o.focus()}}}
   else if(a==='pickx'){st.sel=b.dataset.id;st.pick=false;render();const pb=document.querySelector('.pickb');if(pb)pb.focus()}
+  else if(a==='uith'){UI.th=b.dataset.k;ls.set('ck-ui',UI);applyUI();render()}
+  else if(a==='uiacc'){UI.acc=b.dataset.k;ls.set('ck-ui',UI);applyUI();render()}
   else if(a==='demo'){st.demo=demoData();st.sel=null;render()}
   else if(a==='undemo'){st.demo=null;st.sel=null;render()}
   else if(a==='selx'){st.sel=b.dataset.id;render();const p=document.getElementById('px');if(p)p.scrollIntoView({block:'start'})}
