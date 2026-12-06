@@ -275,7 +275,7 @@ const PLAN={0:'C',1:null,2:'B',3:null,4:'A',5:'D',6:'velo'};
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);const NAMES={},UNITS={};
-function refreshNames(){ORDER.forEach(k=>DEF[k].ex.forEach(e=>{NAMES[e.id]=NAMES[e.id]||e.n;UNITS[e.id]=UNITS[e.id]||e.u}));try{(st.prof.lib||[]).forEach(x=>{NAMES[x.id]=x.n;UNITS[x.id]=x.u})}catch(e){}ORDER.forEach(k=>S[k].ex.forEach(e=>{NAMES[e.id]=e.n;UNITS[e.id]=e.u}))}
+function refreshNames(){ORDER.forEach(k=>DEF[k].ex.forEach(e=>{NAMES[e.id]=NAMES[e.id]||e.n;UNITS[e.id]=UNITS[e.id]||e.u}));try{LX.forEach(x=>{NAMES[x.id]=NAMES[x.id]||x.n;UNITS[x.id]=UNITS[x.id]||x.u});(st.prof.lib||[]).forEach(x=>{if(x.del)return;NAMES[x.id]=x.n;UNITS[x.id]=x.u})}catch(e){}ORDER.forEach(k=>S[k].ex.forEach(e=>{NAMES[e.id]=e.n;UNITS[e.id]=e.u}))}
 function applyProg(p){if(p&&ORDER.every(k=>p[k]&&Array.isArray(p[k].ex)&&p[k].ex.length))S=clone(p);else S=clone(DEF);refreshNames()}
 refreshNames();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -620,8 +620,9 @@ incld:L('10,20 24,31 33,31',3.4,'e')+L('28,32 28,43',2.4,'e')+H(9,15.5)+L('13,19
 rowd:H(35.5,12.5)+L('31,16.5 17,23',6.5,'r')+L('17,23 23,32',5.2)+L('23,32 19,42 24,42',4.4)+L('30,17 25,23 28,29',3.6,'r')+DB(28,31),
 benchd:'<rect x="5" y="31" width="27" height="3.6" rx="1.2" class="fe"/>'+L('10,34.6 10,43',2.4,'e')+L('28,34.6 28,43',2.4,'e')+H(8,26)+L('13,27.5 27,27.5',6.5,'r')+L('27,28 35,30 37,41 41,41',4.4)+L('15,26 15,13',3.6)+DB(15,11),
 curli:L('7,23 22,35 34,35',3.4,'e')+L('28,35 28,43',2.4,'e')+H(9,14.5)+L('12.5,19 24.5,30',6.5)+L('24.5,30 33,29.5',5.2)+L('33,29.5 36,41 40,41',4.4)+L('13.5,21 12.5,31',4.2,'r')+L('12.5,31 15,39',3.6)+DB(15.5,41),
+hack:L('5,8 24,40',3.4,'e')+L('22,43 40,39',3.4,'e')+H(12.5,8.5)+L('14.5,13.5 21,26',6.5)+'<circle cx="17.5" cy="12" r="2.6" class="fe"/>'+L('21,26 32,28',5.4,'r')+L('32,28 30,40',4.4)+L('16,15 20,20',3.4),
 gen:L('15,24 33,24',3.2,'e')+'<rect x="8" y="16" width="7" height="16" rx="2" class="fe"/><rect x="33" y="16" width="7" height="16" rx="2" class="fe"/>'}})();
-const PIR=[[/fente|lunge/,'lunge'],[/hip thrust|pont fessier/,'hip'],[/leg curl|ischio/,'lcurl'],[/leg ext/,'lext'],[/presse/,'press'],[/squat|hack/,'squat'],[/fermier|farmer/,'farmer'],[/souleve|deadlift|trap bar|good morning/,'dead'],[/dips/,'dips'],[/pompe|push.?up/,'pushup'],[/curl.*incline|incline.*curl/,'curli'],[/curl/,'curl'],[/incline/,'incl'],[/couche|ecarte|pec/,'bench'],[/traction|tirage|pull.?up|chin/,'pull'],[/militaire|overhead press|arnold/,'ohp'],[/face pull/,'fpull'],[/oiseau|reverse fly/,'rfly'],[/elevation/,'lat'],[/rowing|\brow\b/,'row'],[/triceps.*(poulie|corde)|pushdown/,'tpush'],[/extension.*(tete|nuque)/,'ohext'],[/triceps|barre au front|kickback/,'dips'],[/gainage lat|planche lat|side plank/,'splank'],[/releve|leg raise/,'hlr'],[/gainage|planche|crunch|abdo/,'plank']];
+const PIR=[[/fente|lunge/,'lunge'],[/hip thrust|pont fessier/,'hip'],[/leg curl|ischio/,'lcurl'],[/leg ext/,'lext'],[/presse/,'press'],[/hack/,'hack'],[/squat/,'squat'],[/fermier|farmer/,'farmer'],[/souleve|deadlift|trap bar|good morning/,'dead'],[/dips/,'dips'],[/pompe|push.?up/,'pushup'],[/curl.*incline|incline.*curl/,'curli'],[/curl/,'curl'],[/incline/,'incl'],[/couche|ecarte|pec/,'bench'],[/traction|tirage|pull.?up|chin/,'pull'],[/militaire|overhead press|arnold/,'ohp'],[/face pull/,'fpull'],[/oiseau|reverse fly/,'rfly'],[/elevation/,'lat'],[/rowing|\brow\b/,'row'],[/triceps.*(poulie|corde)|pushdown/,'tpush'],[/extension.*(tete|nuque)/,'ohext'],[/triceps|barre au front|kickback/,'dips'],[/gainage lat|planche lat|side plank/,'splank'],[/releve|leg raise/,'hlr'],[/gainage|planche|crunch|abdo/,'plank']];
 const PIG={Pectoraux:'bench',Dos:'row','Épaules':'lat',Biceps:'curl',Triceps:'dips',Jambes:'squat',Fessiers:'lunge',Abdos:'plank','Full body':'dead'};
 const picKey=(n,g)=>{const q=norm(n);let k=PIG[g]||'gen';for(const[r,x]of PIR)if(r.test(q)){k=x;break}return /haltere/.test(q)&&PI[k+'d']?k+'d':k};
 const pic=(n,g,c)=>`<span class="pic${c?' '+c:''}" aria-hidden="true"><svg viewBox="0 0 48 48">${PI[picKey(n,g)]}</svg></span>`;
@@ -713,9 +714,11 @@ const GDEF={ht:'Fessiers',tv:'Dos',dmh:'Épaules',pr:'Jambes',el:'Épaules',ci:'
 const UL=[['reps','reps','répétitions'],['s','sec','secondes'],['m','m','mètres']];
 const norm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const usedIn=(id,P)=>ORDER.filter(k=>(P||S)[k].ex.some(e=>e.id===id));
-function getLib(P){P=P||S;const L=(st.prof.lib||[]).map(x=>({...x})),have=new Set(L.map(x=>x.id));ORDER.forEach(k=>P[k].ex.forEach(e=>{if(!have.has(e.id)){have.add(e.id);L.push({id:e.id,n:e.n,u:e.u,g:GDEF[e.id]||'Autre',tip:e.tip||'',r:e.r,inc:e.inc})}}));return L}
+const LX=[{id:'hs',n:'Hack squat',u:'reps',g:'Jambes',tip:'Dos bien plaqué, descends sous la parallèle',r:120,inc:5}];
+const libDead=()=>(st.prof.lib||[]).filter(x=>x.del);
+function getLib(P){P=P||S;const raw=st.prof.lib||[],L=raw.filter(x=>!x.del).map(x=>({...x})),have=new Set(raw.map(x=>x.id));ORDER.forEach(k=>P[k].ex.forEach(e=>{if(!have.has(e.id)){have.add(e.id);L.push({id:e.id,n:e.n,u:e.u,g:GDEF[e.id]||'Autre',tip:e.tip||'',r:e.r,inc:e.inc})}}));LX.forEach(x=>{if(!have.has(x.id)){have.add(x.id);L.push({...x})}});return L}
 const libEntry=x=>{const lo=x.u==='reps'?8:30,hi=x.u==='reps'?12:x.u==='s'?45:40,e={id:x.id,n:x.n,s:3,lo,hi,u:x.u,r:x.r,inc:x.inc,ss:false};if(x.tip)e.tip=x.tip;return e};
-function commitLib(L,P){S=P;st.prof.lib=L.map(({id,n,u,g,tip,r,inc})=>({id,n,u,g,tip:tip||'',r,inc}));st.prof.libAt=Date.now();st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf()}
+function commitLib(L,P){S=P;const ids=new Set(L.map(x=>x.id));st.prof.lib=L.map(({id,n,u,g,tip,r,inc,del})=>del?{id,del:1}:{id,n,u,g,tip:tip||'',r,inc}).concat(libDead().filter(x=>!ids.has(x.id)));st.prof.libAt=Date.now();st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf()}
 function libForm(){
   const f=st.lf,nw=st.lx==='new',rg=(nm,o,v,k)=>o.map(([val,l,t])=>`<label${t?` title="${t}"`:''}><input type="radio" name="${nm}" data-lf="${k}" value="${val}"${v===val?' checked':''}${t?` aria-label="${t}"`:''}><span>${l}</span></label>`).join('');
   return`<form id="lxf" class="card"><h3>${nw?'Nouvel exercice':'Modifier l’exercice'}</h3>
@@ -750,7 +753,7 @@ function saveLx(){
 function delLx(){
   const id=st.lf.id,P=clone(S);
   for(const k of ORDER){const ex=P[k].ex,i=ex.findIndex(e=>e.id===id);if(i<0)continue;if(ex.length===1)return toast('La séance '+k+' doit garder au moins un exercice.');ex.splice(i,1);ex[ex.length-1].ss=false}
-  commitLib(getLib().filter(x=>x.id!==id),P);st.lx=null;st.lf=null;render();toast('Exercice supprimé');
+  commitLib(getLib().filter(x=>x.id!==id).concat(LX.some(x=>x.id===id)?[{id,del:1}]:[]),P);st.lx=null;st.lf=null;render();toast('Exercice supprimé');
 }
 function openEdit(k){st.back=st.view;st.ed=clone(S);st.ek=k;st.view='edit';render();scrollTo(0,0)}
 function saveEdit(){
@@ -758,7 +761,7 @@ function saveEdit(){
     for(const e of s.ex){e.n=String(e.n||'').trim();if(!e.n)return toast('Un exercice de la séance '+k+' n\'a pas de nom.');
       e.s=Math.min(10,Math.max(1,Math.round(nf(e.s))));e.lo=Math.max(1,Math.round(nf(e.lo)));e.hi=Math.max(e.lo,Math.round(nf(e.hi)));e.r=Math.min(600,Math.max(0,Math.round(nf(e.r))));e.inc=Math.max(0,nf(e.inc));if(!e.tip)delete e.tip}
     s.ex[s.ex.length-1].ss=false;s.n=String(s.n||'').trim()||k}
-  S=clone(st.ed);{const L=getLib();L.forEach(x=>{for(const k of ORDER){const e=S[k].ex.find(y=>y.id===x.id);if(e){x.n=e.n;x.u=e.u;x.tip=e.tip||''}}});st.prof.lib=L;st.prof.libAt=Date.now()}st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf();st.addOpen=false;st.view=st.back==='session'&&st.cur?'session':'home';st.ed=null;render();scrollTo(0,0);toast('Programme enregistré');
+  S=clone(st.ed);{const L=getLib();L.forEach(x=>{for(const k of ORDER){const e=S[k].ex.find(y=>y.id===x.id);if(e){x.n=e.n;x.u=e.u;x.tip=e.tip||''}}});st.prof.lib=L.concat(libDead().filter(x=>!L.some(y=>y.id===x.id)));st.prof.libAt=Date.now()}st.prof.prog=clone(S);st.prof.progAt=Date.now();refreshNames();saveProf();st.addOpen=false;st.view=st.back==='session'&&st.cur?'session':'home';st.ed=null;render();scrollTo(0,0);toast('Programme enregistré');
 }
 function render(){
   if(st.mode==='load'&&!st.cur){$('#app').innerHTML='<p class="mut">Chargement du carnet…</p>';return}
