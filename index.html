@@ -144,6 +144,10 @@ details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
 .sh{margin:6px 0 10px}
+.uf{margin:0}.uf legend{margin-bottom:4px}
+.seg.sm{flex-wrap:nowrap;gap:0;height:48px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg.sm label{flex:1;display:flex}.seg.sm span{flex:1;justify-content:center;min-height:0;padding:0 4px;border:0;border-radius:0;background:none;font-size:15px}
+.seg.sm label+label span{border-left:1px solid var(--line)}
 .pick{position:relative;margin-top:10px}
 .pickb{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:16px;text-align:left}
 .pickb[aria-expanded=true]{border-color:var(--red)}.pcv{color:var(--mut)}
@@ -484,7 +488,7 @@ function editV(){
   const tabs=ORDER.map(x=>`<button class="chip${x===k?' on':''}" data-act="ektab" data-k="${x}">${x}</button>`).join('');
   const cards=s.ex.map((e,i)=>`<section class="card ex"><label class="f">Nom de l'exercice<input data-ed="n" data-x="${i}" value="${esc(e.n)}"></label>
    <div class="eg"><label class="f">Séries<input data-ed="s" data-x="${i}" inputmode="numeric" value="${esc(e.s)}"></label><label class="f">Reps min<input data-ed="lo" data-x="${i}" inputmode="numeric" value="${esc(e.lo)}"></label><label class="f">Reps max<input data-ed="hi" data-x="${i}" inputmode="numeric" value="${esc(e.hi)}"></label>
-   <label class="f">Unité<select data-ed="u" data-x="${i}">${[['reps','reps'],['s','secondes'],['m','mètres']].map(([v,l])=>`<option value="${v}"${e.u===v?' selected':''}>${l}</option>`).join('')}</select></label><label class="f">Repos (s)<input data-ed="r" data-x="${i}" inputmode="numeric" value="${esc(e.r)}"></label><label class="f">Palier (kg)<input data-ed="inc" data-x="${i}" inputmode="decimal" value="${esc(String(e.inc).replace('.',','))}"></label></div>
+   <fieldset class="uf"><legend>Unité</legend><div class="seg sm">${[['reps','reps','répétitions'],['s','sec','secondes'],['m','m','mètres']].map(([v,l,t])=>`<label title="${t}"><input type="radio" name="u${i}" data-ed="u" data-x="${i}" value="${v}"${e.u===v?' checked':''} aria-label="${t}"><span>${l}</span></label>`).join('')}</div></fieldset><label class="f">Repos (s)<input data-ed="r" data-x="${i}" inputmode="numeric" value="${esc(e.r)}"></label><label class="f">Palier (kg)<input data-ed="inc" data-x="${i}" inputmode="decimal" value="${esc(String(e.inc).replace('.',','))}"></label></div>
    <label class="f">Conseil (facultatif)<input data-ed="tip" data-x="${i}" value="${esc(e.tip||'')}" placeholder="ex. prise neutre à éviter"></label>
    ${i<s.ex.length-1?`<label class="ck"><input type="checkbox" data-ed="ss" data-x="${i}"${e.ss?' checked':''}> En superset avec l'exercice suivant</label>`:''}
    <div class="tb2"><button class="x" data-act="mv" data-x="${i}" data-d="-1" aria-label="Monter"${i?'':' disabled'}>↑</button><button class="x" data-act="mv" data-x="${i}" data-d="1" aria-label="Descendre"${i<s.ex.length-1?'':' disabled'}>↓</button><span style="flex:1"></span><button class="x" data-act="rmx" data-x="${i}" aria-label="Supprimer l'exercice">✕</button></div></section>`).join('');
