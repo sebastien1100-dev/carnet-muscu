@@ -144,6 +144,12 @@ details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
 .sh{margin:6px 0 10px}
+.mmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px 16px;margin-top:12px}
+.mmh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:0 0 6px;font-size:14px}.mmh>span{font:700 16px "Barlow Condensed",sans-serif;white-space:nowrap}.mmh>span span{font:600 13px Barlow,sans-serif}
+.mmb{position:relative;height:64px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.mmb i{flex:1;background:color-mix(in srgb,var(--red) 45%,var(--card));border-radius:2px 2px 0 0;position:relative}.mmb i.cur{background:var(--red)}
+.mmb .band{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--ok) 16%,transparent);border-block:1px dashed color-mix(in srgb,var(--ok) 50%,transparent)}
+.mini2 button{min-height:36px;padding:0 12px;font-size:14px}
 .svt{margin:0 0 14px}.svt button{min-height:40px;padding:0 14px}
 .pickb .disk.xs,.po .disk.xs{display:inline-grid;vertical-align:middle;margin-right:4px}.pickb>span:first-child{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .sx{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px;white-space:normal}
@@ -571,6 +577,18 @@ function wkV(hist,body){
   <section class="card"><h3>Meilleure série par exercice</h3>${exr?`<div class="tw"><table><thead><tr><th>Exercice</th><th>Sem. 1</th><th>Sem. 2</th><th>Écart</th></tr></thead><tbody>${exr}</tbody></table></div>`:'<p class="empty">Aucune séance sur ces deux semaines.</p>'}</section></div>
   <div class="col"><section class="card"><h3>Séries par muscle</h3><div class="lg" style="margin-top:6px"><span><i class="k"></i>Semaine 1</span><span><i></i>Semaine 2</span></div>${gs.length?`<div class="hb">${gs.map(g=>`<div class="hbr"><span>${esc(g)}</span><span class="pbb"><i class="wa" style="width:${(a.g[g]||0)/gm*100}%"></i><i class="wb" style="width:${(b.g[g]||0)/gm*100}%"></i></span><b>${a.g[g]||0} → ${b.g[g]||0}</b></div>`).join('')}</div>`:'<p class="empty">Aucune série sur ces deux semaines.</p>'}</section></div></div>`;
 }
+function mvC(hist,WK){
+  const G=gMap(),mv={},t=st.mvm==='t';
+  hist.forEach(h=>{const i=WK.findIndex(w=>w.k===ymd(mon(pd(h.date))));if(i<0)return;h.ex.forEach(e=>{const g=G(e.id),z=exS(e),a=mv[g]||(mv[g]=WK.map(()=>({s:0,v:0})));a[i].s+=z.n;a[i].v+=z.vol})});
+  const val=x=>t?x.v/1000:x.s,gs=MGR.concat(['Full body','Autre']).filter(g=>mv[g]&&mv[g].some(x=>val(x)>0));
+  if(!gs.length&&!t)return'';
+  const mx=Math.max(t?0.1:22,...gs.flatMap(g=>mv[g].map(val)));
+  const card=g=>{const a=mv[g],l4=a.slice(-4).reduce((c,x)=>c+val(x),0)/4,p4=a.slice(-8,-4).reduce((c,x)=>c+val(x),0)/4,d=p4?Math.round((l4-p4)/p4*100):null;
+    return`<div class="mm"><p class="mmh"><b>${esc(g)}</b><span>${esc(fx(l4))}${t?' t':''}${d===null?'':` <span class="${d>=0?'dn':'upc'}">${d>0?'+':''}${d} %</span>`}</span></p><div class="mmb">${t?'':`<span class="band" style="bottom:${10/mx*100}%;height:${10/mx*100}%"></span>`}${a.map((x,i)=>`<i class="${i===a.length-1?'cur':''}" style="height:${Math.max(val(x)?3:0,val(x)/mx*100)}%" title="Semaine du ${esc(fmtD(WK[i].k))} : ${esc(fx(val(x)))}${t?' t':' séries'}"></i>`).join('')}</div></div>`};
+  return`<section class="card"><div class="ch-h"><h3>Évolution par muscle</h3><div class="tg2 mini2">${[['s','Séries'],['t','Tonnes']].map(([k,l])=>`<button type="button" data-act="mvm" data-k="${k}" aria-pressed="${(t?'t':'s')===k}"${(t?'t':'s')===k?' class="on"':''}>${l}</button>`).join('')}</div></div>
+  <p class="tip" style="margin:4px 0 0">${t?'Tonnage hebdomadaire sur 12 semaines (charge × répétitions). Le chiffre est la moyenne des 4 dernières semaines et son évolution par rapport aux 4 précédentes.':'Séries par semaine sur 12 semaines, même échelle pour tous les muscles. La bande verte marque la zone de 10 à 20 séries. Le chiffre est la moyenne des 4 dernières semaines et son évolution par rapport aux 4 précédentes.'}</p>
+  <div class="mmg">${gs.map(card).join('')}</div></section>`;
+}
 function suiviV(){
   const dm=st.demo,hist=dm?dm.hist:st.hist,body=(dm?dm.body:st.prof.body).slice().sort((a,c)=>a.d<c.d?-1:1);
   const pw=body.filter(e=>e.w),pt=body.filter(e=>e.t),C=crunch(hist),D=864e5,now=Date.now(),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -610,7 +628,7 @@ function suiviV(){
   const mes=body.length?`<section><h3 class="sh">Mesures</h3><div class="hl">${body.slice().reverse().slice(0,12).map(e=>`<div class="hi"><span></span><span><b>${esc(fmtD(e.d))}</b><small>${e.w?esc(fx(e.w))+' kg':''}${e.w&&e.t?' · ':''}${e.t?esc(fx(e.t))+' cm':''}</small></span>${dm?'<span></span>':`<button class="x" data-act="delb" data-d="${esc(e.d)}" aria-label="Supprimer la mesure">✕</button>`}</div>`).join('')}</div></section>`:'';
   const c=cycle();
   const cyc=`<section class="card"><h3>Cycle</h3><p style="margin:6px 0 10px">${st.prof.start?`Démarré la semaine du ${esc(fmtD(st.prof.start))}. Semaine ${c} sur 5 (la 5ᵉ est allégée).`:"Pas encore démarré."}</p><button class="btn ghost" data-act="recyc">Redémarrer le cycle cette semaine</button></section>`;
-  return`<h1>Stats</h1><p class="sub">${esc(fnd)}</p>${top}${tabs}${kp}<div class="cols"><div class="col">${vol}${prog}${recs}${hs}</div><div class="col">${calC}${bodyC}${mes}${cyc}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil uniquement.</p>':''}`;
+  return`<h1>Stats</h1><p class="sub">${esc(fnd)}</p>${top}${tabs}${kp}<div class="cols"><div class="col">${vol}${mvC(hist,WK)}${prog}${recs}${hs}</div><div class="col">${calC}${bodyC}${mes}${cyc}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil uniquement.</p>':''}`;
 }
 function editV(){
   const k=st.ek,s=st.ed[k];
@@ -729,6 +747,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='syoff'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Déconnecter cet appareil'}},3000);return}SY=null;syMsg='';ls.del('ck-sync');render();toast('Appareil déconnecté : tes données restent ici et dans le gist.')}
   else if(a==='pick'){const k=b.dataset.p;st.pick=st.pick===k?false:k;render();if(st.pick){const o=document.querySelector('.pickl .po.on')||document.querySelector('.pickl .po');if(o){o.scrollIntoView({block:'nearest'});o.focus()}}}
   else if(a==='pickv'){const k=b.dataset.p,v=b.dataset.v;if(k==='ex')st.sel=v;else if(k==='ses')st.sts=+v;else st[k]=v;st.pick=false;render();const pb=document.querySelector(`.pickb[data-p="${k}"]`);if(pb)pb.focus()}
+  else if(a==='mvm'){st.mvm=b.dataset.k;render()}
   else if(a==='sv'){st.sv=b.dataset.k;st.pick=false;render()}
   else if(a==='sesgo'){st.sv='ses';st.sts=+b.dataset.ts;render();scrollTo(0,0)}
   else if(a==='uith')setUI('th',b.dataset.k);
