@@ -3,9 +3,9 @@
 Application web de suivi de séances de musculation, utilisable sur téléphone (pendant la séance) et sur ordinateur (pour étudier les stats).
 
 - **Aujourd'hui** : la séance du jour selon le planning, séries à cocher, charges proposées d'après la dernière fois, minuteur de repos avec bip, vibration et annonce vocale.
-- **Stats** : vue d'ensemble, détail d'une séance au choix (comparée à la précédente du même type, records, volume et séries par muscle), comparaison de deux semaines ; volume par semaine, régularité sur 12 semaines, progression et 1RM estimé par exercice, records, historique détaillé, poids et tour de taille.
+- **Stats** : vue d'ensemble avec carte des muscles (face et dos, homme ou femme selon le profil, colorée selon les séries de la semaine), détail d'une séance au choix (comparée à la précédente du même type, records, volume et séries par muscle), comparaison de deux semaines ; volume par semaine, régularité sur 12 semaines, progression et 1RM estimé par exercice, records, historique détaillé, poids et tour de taille.
 - **Profil** : prénom, genre, date de naissance, taille, poids, poids visé, objectif et niveau, avec IMC, rapport tour de taille / taille, suivi de l'objectif de poids et force relative.
-- **Bibliothèque d'exercices** (onglet Exercices) : créer, modifier, supprimer un exercice (nom, groupe musculaire, unité, repos, palier, conseil) et choisir les séances où il apparaît.
+- **Bibliothèque d'exercices** (onglet Exercices) : créer, modifier, supprimer un exercice (nom, groupe musculaire, unité, repos, palier, conseil) et choisir les séances où il apparaît. Chaque exercice a son pictogramme, choisi selon son nom ou son groupe musculaire.
 - **Programme modifiable** : exercices, séries, répétitions, repos, paliers de charge, supersets.
 - **Hors connexion** : une fois ouverte, l'application fonctionne sans réseau et peut s'installer comme une appli (écran d'accueil du téléphone, ou « Installer » dans Chrome/Edge sur l'ordinateur).
 
@@ -39,3 +39,8 @@ python3 -m http.server 8000
 ```
 
 puis ouvre http://localhost:8000.
+
+## Crédits
+
+- Carte des muscles (Stats) : illustration « Muscles front and back » d'OpenStax, Tomáš Kebert et umimeto.org, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), source [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Muscles_front_and_back.svg). Modifiée : recoloriée en gris, muscles regroupés par groupe musculaire, version féminine obtenue en déformant les proportions. Cette illustration modifiée est diffusée sous la même licence.
+- Pictogrammes d'exercices : dessins originaux du projet.
