@@ -144,6 +144,11 @@ details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
 .sh{margin:6px 0 10px}
+.gs{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}.gs.ok{background:var(--okbg);color:var(--ok)}.gs.wn{background:color-mix(in srgb,var(--warn) 18%,var(--card));color:var(--warn)}
+.gl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-size:15px}
+.sgw{display:grid;gap:6px}.sg{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:15px}.sg b{text-align:right;font-variant-numeric:tabular-nums}
+.sgb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,transparent 40%,color-mix(in srgb,var(--ok) 22%,transparent) 40% 80%,transparent 80%),var(--bg);overflow:hidden}
+.sgb i{display:block;height:100%;border-radius:5px}.sgb i.ok{background:var(--ok)}.sgb i.wn{background:var(--warn)}
 .disk.xs{width:26px;height:26px;font-size:15px;box-shadow:none}
 .lbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:16px}
 .lbar input{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif;padding:0 14px;width:100%}
@@ -421,6 +426,45 @@ function demoData(){
   return{hist:hist.sort((a,b)=>b.ts-a.ts),body};
 }
 const GEN=[['h','Homme'],['f','Femme'],['a','Autre']],OBJ=[['gras','Perdre du gras'],['muscle','Prendre du muscle'],['force','Gagner en force'],['forme','Rester en forme']],LVL=[['deb','Débutant'],['int','Intermédiaire'],['conf','Confirmé']];
+const osOf=u=>Array.isArray(u.os)?u.os:u.o?[u.o]:[];
+const MGR=['Pectoraux','Dos','Épaules','Biceps','Triceps','Jambes','Fessiers','Abdos'];
+function goalV(u,w,pw){
+  const os=osOf(u);if(!os.length)return'';
+  const out=[],D=864e5,now=Date.now(),has=k=>os.includes(k);
+  const st3=(c,t)=>`<span class="gs ${c}">${t}</span>`;
+  // rythme de poids
+  if(has('gras')||has('muscle')){
+    const lim=ymd(new Date(now-28*D)),ref=pw.filter(e=>e.d<=lim).pop()||(pw.length>1?pw[0]:null),last=pw[pw.length-1],days=ref&&last?(pd(last.d)-pd(ref.d))/D:0;
+    const [lo,hi,lab]=has('gras')&&has('muscle')?[-.5,0,'recomposition : poids stable ou en légère baisse, de 0 à −0,5 % par semaine']:has('gras')?[-1,-.5,'perte de gras : −0,5 à −1 % du poids par semaine']:[.1,.5,'prise de muscle : +0,1 à +0,5 % du poids par semaine'];
+    let body;
+    if(days>=7&&w){const pk=(last.w-ref.w)/(days/7),pc=pk/w*100,ok=pc>=lo-.05&&pc<=hi+.05,c=ok?'ok':'wn';
+      const G=has('gras'),M=has('muscle'),msg=ok?'Dans la cible.':pc<lo?(G?'Trop rapide : tu risques de perdre du muscle.':pc<0?'Tu perds du poids : mange un peu plus.':'Trop lent : mange un peu plus.'):(M&&!G?'Trop rapide : une partie sera du gras.':pc>0?'Tu prends du poids : réduis un peu les apports.':'Trop lent : réduis un peu les apports.');
+      body=`<p class="gl"><b>${pk>0?'+':''}${esc(fx(pk))} kg / semaine <span class="mut" style="font-weight:500">(${pc>0?'+':''}${esc(fx(pc))} %)</span></b>${st3(c,msg)}</p>`}
+    else body='<p class="tip" style="margin:4px 0 0">Pèse-toi au moins deux fois à une semaine d’écart pour voir ton rythme.</p>';
+    out.push(`<div class="rep"><h3>Rythme de poids</h3><p class="tip" style="margin:2px 0 0">Cible ${lab}.</p>${body}</div>`);
+  }
+  // séries par groupe musculaire (prise de muscle)
+  if(has('muscle')){
+    const L=getLib(),gOf=id=>{const x=L.find(y=>y.id===id);return x?x.g:(GDEF[id]||'Autre')},cnt={};
+    st.hist.filter(h=>now-pd(h.date).getTime()<=28*D).forEach(h=>h.ex.forEach(e=>{const g=gOf(e.id);cnt[g]=(cnt[g]||0)+e.sets.length}));
+    const rows=MGR.map(g=>{const v=(cnt[g]||0)/4,c=v<10?'wn':v<=20?'ok':'wn';return`<div class="sg"><span>${g}</span><span class="sgb"><i class="${c}" style="width:${Math.min(100,v/25*100)}%"></i></span><b>${esc(fx(v))}</b></div>`}).join('');
+    out.push(`<div class="rep"><h3>Séries par semaine et par muscle</h3><p class="tip" style="margin:2px 0 6px">Moyenne des 4 dernières semaines. Cible pour la prise de muscle : 10 à 20 séries (zone claire).</p><div class="sgw">${rows}</div></div>`);
+  }
+  // force
+  if(has('force')){
+    const C=crunch(st.hist),lifts=['sq','dc','tb','mb'].filter(id=>C.rec[id]);
+    const rows=lifts.map(id=>{const P=C.rec[id].pts,a=Math.max(0,...P.filter(p=>now-p.t<=28*D).map(p=>p.e)),b=Math.max(0,...P.filter(p=>now-p.t>28*D&&now-p.t<=56*D).map(p=>p.e));
+      const t=!a?'<span class="mut">pas de séance en 4 semaines</span>':!b?`${esc(fx(a))} kg <span class="mut">(pas encore de recul)</span>`:`${esc(fx(a))} kg ${st3(a>=b?'ok':'wn',(a>=b?'+':'')+esc(fx((a-b)/b*100))+' %')}`;
+      return`<p class="gl"><span>${esc(NAMES[id]||id)}</span><span>${t}</span></p>`}).join('');
+    out.push(`<div class="rep"><h3>Force sur les mouvements de base</h3><p class="tip" style="margin:2px 0 4px">Meilleur 1RM estimé des 4 dernières semaines, comparé aux 4 précédentes. Travaille surtout entre 3 et 6 répétitions et prends tes repos en entier.</p>${rows||'<p class="tip">Fais une séance de force pour voir ta courbe.</p>'}</div>`);
+  }
+  // régularité
+  if(has('forme')){
+    const n=st.hist.filter(h=>now-pd(h.date).getTime()<=28*D).length/4,c=n>=3?'ok':'wn';
+    out.push(`<div class="rep"><h3>Régularité</h3><p class="gl"><b>${esc(fx(n))} séance${n>=2?'s':''} par semaine</b> ${st3(c,n>=3?'Dans la cible.':'Vise au moins 3 séances.')}</p><p class="tip" style="margin:2px 0 0">Moyenne des 4 dernières semaines. Pour rester en forme, la constance compte plus que l’intensité.</p></div>`);
+  }
+  return`<section class="card"><h3 style="margin-bottom:12px">Selon tes objectifs</h3>${out.join('')}</section>`;
+}
 const ageOf=b=>{if(!b)return null;const d=pd(b),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a>0&&a<120?a:null};
 const f2=v=>v.toFixed(2).replace('.',',');
 const SAVE_C=`<section class="card"><h3>Sauvegarde</h3><p class="tip" style="margin:6px 0 10px">Exporte tes séances et mesures dans un fichier, puis importe-le sur un autre appareil (téléphone ↔ ordinateur).</p><div class="tb2" style="flex-wrap:wrap"><button class="btn ghost" data-act="export">Exporter</button><label class="btn ghost" for="impf">Importer</label><input type="file" id="impf" accept="application/json,.json" hidden></div></section>`;
@@ -432,7 +476,7 @@ function profilV(){
   <fieldset><legend>Genre</legend>${rg('g',GEN,u.g)}</fieldset>
   <div class="g4"><label class="f">Date de naissance<input id="pf-b" type="date" name="born" value="${esc(u.born||'')}" max="${ymd(new Date())}"></label><label class="f">Taille (cm)<input id="pf-h" name="h" inputmode="decimal" value="${h?esc(fx(h)):''}" placeholder="180"></label>
   <label class="f">Poids aujourd’hui (kg)<input id="pf-w" name="w" inputmode="decimal" placeholder="${w?esc(fx(w)):'80'}"><small>${w?'dernier : '+esc(fx(w))+' kg, '+esc(fmtD(pw[pw.length-1].d)):'ajouté à tes mesures'}</small></label><label class="f">Poids visé (kg)<input id="pf-g" name="goal" inputmode="decimal" value="${goal?esc(fx(goal)):''}" placeholder="facultatif"></label></div>
-  <fieldset><legend>Objectif principal</legend>${rg('o',OBJ,u.o)}</fieldset>
+  <fieldset><legend>Objectifs (plusieurs choix possibles)</legend><div class="seg">${OBJ.map(([v,l])=>`<label><input type="checkbox" name="o" value="${v}"${osOf(u).includes(v)?' checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>
   <fieldset><legend>Niveau en musculation</legend>${rg('l',LVL,u.l)}</fieldset>
   <button class="btn wide">Enregistrer le profil</button></form>`;
   const R=[];
@@ -446,8 +490,8 @@ function profilV(){
     R.push(`<div class="rep"><div class="top"><h3>Objectif poids</h3><b class="v">${esc(fx(goal))} kg</b></div><div class="meter"><i style="width:${pct}%"></i></div><p class="tip" style="margin:0">${esc(fx(Math.max(0,done)))} kg de fait depuis ${esc(fx(w0))} kg, ${esc(fx(Math.max(0,left)))} kg à faire.${eta?' '+eta:''}</p></div>`)}
   const C=crunch(st.hist),L=['sq','dc','tb','mb'].filter(id=>C.rec[id]&&C.rec[id].e1>0);
   if(w&&L.length)R.push(`<div class="rep"><h3>Force relative</h3><p class="tip" style="margin:2px 0 4px">1RM estimé divisé par ton poids de corps</p>${L.map(id=>{const r=C.rec[id].e1/w;return`<div class="fr"><span>${esc(NAMES[id]||id)}</span><span class="frb"><i style="width:${Math.min(100,r/2.5*100)}%"></i></span><b>× ${f2(r)}</b></div>`}).join('')}</div>`);
-  const sm=[ag?ag+' ans':'',h?esc(fx(h))+' cm':'',w?esc(fx(w))+' kg':'',((OBJ.find(o=>o[0]===u.o)||[])[1]||'').toLowerCase()].filter(Boolean).join(', ');
-  return`<h1>${u.n?'Profil de '+esc(u.n):'Ton profil'}</h1><p class="sub">${sm||'Renseigne-le une fois : il sert à calculer tes repères.'}</p><div class="cols${R.length?' rf':''}"><div class="col">${form}${SAVE_C}</div><div class="col"><section class="card"><h3 style="margin-bottom:12px">Tes repères</h3>${R.length?R.join(''):'<p class="empty">Renseigne ta taille et ton poids pour voir ton IMC, ton rapport tour de taille / taille et ta force relative.</p>'}</section>${syncV()}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil'+(SY&&SY.token?' et synchronisées.':' uniquement.')+'</p>':''}`;
+  const sm=[ag?ag+' ans':'',h?esc(fx(h))+' cm':'',w?esc(fx(w))+' kg':'',osOf(u).map(v=>(OBJ.find(o=>o[0]===v)||[])[1]||'').join(', ').toLowerCase()].filter(Boolean).join(', ');
+  return`<h1>${u.n?'Profil de '+esc(u.n):'Ton profil'}</h1><p class="sub">${sm||'Renseigne-le une fois : il sert à calculer tes repères.'}</p><div class="cols${R.length?' rf':''}"><div class="col">${form}${SAVE_C}</div><div class="col"><section class="card"><h3 style="margin-bottom:12px">Tes repères</h3>${R.length?R.join(''):'<p class="empty">Renseigne ta taille et ton poids pour voir ton IMC, ton rapport tour de taille / taille et ta force relative.</p>'}</section>${goalV(u,w,pw)}${syncV()}</div></div>${st.mode==='local'?'<p class="local">Données gardées sur cet appareil'+(SY&&SY.token?' et synchronisées.':' uniquement.')+'</p>':''}`;
 }
 function pickV(ids){
   const seen=new Set(),gr=ORDER.map(k=>({k,n:S[k].n,ids:S[k].ex.map(e=>e.id).filter(id=>ids.includes(id)&&!seen.has(id)&&seen.add(id))})).filter(g=>g.ids.length);
@@ -648,7 +692,7 @@ async function importFile(f){
 document.addEventListener('change',ev=>{if(ev.target.id==='impf'&&ev.target.files[0]){importFile(ev.target.files[0]);ev.target.value='';return}if(ev.target.id==='voice'){voiceOn=ev.target.checked;ls.set('ck-voice',voiceOn);return}if(ev.target.dataset&&ev.target.dataset.ed&&st.ed){edIn(ev.target);return}if(ev.target.id==='sel'){st.sel=ev.target.value;render()}});
 document.addEventListener('submit',async ev=>{if(ev.target.id==='lxf'){ev.preventDefault();saveLx();return}if(ev.target.id==='pf'){ev.preventDefault();const f=new FormData(ev.target),h=nf(f.get('h')),goal=nf(f.get('goal')),w=nf(f.get('w')),born=f.get('born')||'';
   if(h&&(h<100||h>250))return toast('Taille en centimètres, entre 100 et 250.');if(w&&(w<30||w>300))return toast('Poids entre 30 et 300 kg.');if(goal&&(goal<30||goal>300))return toast('Poids visé entre 30 et 300 kg.');if(born&&born>=ymd(new Date()))return toast('Vérifie ta date de naissance.');
-  st.prof.user={n:String(f.get('n')||'').trim().slice(0,40),g:f.get('g')||'',born,h:h||null,goal:goal||null,o:f.get('o')||'',l:f.get('l')||''};st.prof.userAt=Date.now();
+  st.prof.user={n:String(f.get('n')||'').trim().slice(0,40),g:f.get('g')||'',born,h:h||null,goal:goal||null,os:f.getAll('o').filter(v=>OBJ.some(o=>o[0]===v)),l:f.get('l')||''};st.prof.userAt=Date.now();
   if(w){const d=ymd(new Date()),ex=st.prof.body.find(e=>e.d===d),n=ex||{d};n.w=w;n.u=Date.now();if(!ex)st.prof.body.push(n)}
   saveProf();render();scrollTo(0,0);toast('Profil enregistré');return}
 if(ev.target.id==='syf'){ev.preventDefault();const t=($('#sytok').value||'').trim();if(t.length<20)return toast('Colle le jeton GitHub complet.');SY={token:t};syMsg='';ls.set('ck-sync',SY);render();await syncNow();if(syMsg&&SY&&!SY.last){toast(syMsg);SY=null;ls.del('ck-sync');render()}else toast('Synchronisation activée');return}
