@@ -86,7 +86,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 label.f input,select{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px Barlow;padding:0 10px;width:100%}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.kpi b{display:block;font:700 32px/1.1 "Barlow Condensed"}
+.kpi b{display:block;font:700 clamp(24px,2.3vw,32px)/1.1 "Barlow Condensed";white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mut)}
 .dn{color:var(--ok);font-weight:700}.upc{color:var(--red);font-weight:700}
 .chart{margin-top:8px}.chart svg{display:block;width:100%;height:auto}
@@ -173,6 +173,10 @@ nav button{min-height:48px;text-align:left;padding:0 14px;border-radius:10px}
 nav button.on{box-shadow:none;background:var(--redbg)}
 #app{padding-left:32px;padding-right:32px;padding-bottom:calc(env(safe-area-inset-bottom) + 130px)}
 .cols{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#app,#app.wide{max-width:none;width:min(100%,66.667vw);margin:0 auto}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;align-items:start}.exs>.ex{margin:0}
+.list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+#timer{left:calc(50% + 100px)}
 }
 @media (prefers-reduced-motion:no-preference){#timer{transition:background .3s}.row .tick{transition:background .15s}}
 @media(max-width:380px){.row{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px}.tick{width:44px;height:44px}form.body{grid-template-columns:1fr 1fr}form.body label:first-child{grid-column:1/-1}}
@@ -349,7 +353,7 @@ function sessV(){
     const last=g?`<p class="last">Dernière fois (${esc(fmtD(g.last.d))}) : ${esc(fx(g.kg))} kg × ${g.last.sets.map(r=>esc(r[1])).join(', ')}</p>`:`<p class="last">Première fois : note ta charge de travail.</p>`;
     const rs=rows.map((r,i)=>`<div class="row${r[2]?' ok':''}"><span class="sn">${i+1}</span><label class="fld"><input inputmode="decimal" aria-label="Charge série ${i+1}" data-e="${ex.id}" data-i="${i}" data-f="0" value="${esc(r[0])}" placeholder="0"><small>kg</small></label><label class="fld"><input inputmode="numeric" aria-label="${ul(ex.u)} série ${i+1}" data-e="${ex.id}" data-i="${i}" data-f="1" value="${esc(r[1])}" placeholder="${rng(ex)}"><small>${ul(ex.u)}</small></label><button class="tick" data-act="tick" data-e="${ex.id}" data-i="${i}" aria-label="Valider la série ${i+1}">✓</button></div>`).join('');
     return`<section class="card ex"><div class="exh"><h3>${esc(ex.n)}</h3><span class="tg">${rows.length} × ${rng(ex)} ${ul(ex.u)} · ${restTxt(ex.ss&&s.ex[xi+1]?s.ex[xi+1].r:ex.r)}</span></div>${last}${g&&g.up?`<p class="up">Objectif atteint la dernière fois : passe à ${esc(fx(g.up))} kg</p>`:''}${ex.ss&&s.ex[xi+1]?`<p class="ssn">Superset : enchaîne avec ${esc(s.ex[xi+1].n.toLowerCase())}</p>`:''}${ex.tip?`<p class="tip">${esc(ex.tip)}</p>`:''}<div class="rows">${rs}</div><button class="add" data-act="add" data-e="${ex.id}">+ Ajouter une série</button></section>`}).join('');
-  return`<div class="bar"><button class="back" data-act="nav" data-v="home" aria-label="Retour">‹</button><div class="t"><span class="mut">Séance ${c.key}</span><b>${esc(s.n)}</b></div><span class="el" id="el">0:00</span><button class="back" data-act="edit" data-k="${c.key}" aria-label="Modifier les exercices">✎</button></div>${c.dl?'<p class="cyc">Semaine allégée : séries réduites, garde les mêmes charges.</p>':''}${s.note?`<p class="note">${esc(s.note)}</p>`:''}<div class="vbox"><label class="ck"><input type="checkbox" id="voice"${voiceOn?' checked':''}> Annonce vocale en fin de repos</label><button class="add" data-act="vtest">Tester la voix</button></div>${cards}<div class="foot"><button class="btn" data-act="finish">Terminer et enregistrer</button><button class="btn ghost" data-act="drop">Abandonner la séance</button></div>`;
+  return`<div class="bar"><button class="back" data-act="nav" data-v="home" aria-label="Retour">‹</button><div class="t"><span class="mut">Séance ${c.key}</span><b>${esc(s.n)}</b></div><span class="el" id="el">0:00</span><button class="back" data-act="edit" data-k="${c.key}" aria-label="Modifier les exercices">✎</button></div>${c.dl?'<p class="cyc">Semaine allégée : séries réduites, garde les mêmes charges.</p>':''}${s.note?`<p class="note">${esc(s.note)}</p>`:''}<div class="vbox"><label class="ck"><input type="checkbox" id="voice"${voiceOn?' checked':''}> Annonce vocale en fin de repos</label><button class="add" data-act="vtest">Tester la voix</button></div><div class="exs">${cards}</div><div class="foot"><button class="btn" data-act="finish">Terminer et enregistrer</button><button class="btn ghost" data-act="drop">Abandonner la séance</button></div>`;
 }
 const CH={};let figRO=null;
 const e1=(kg,r)=>kg>0&&r>0?kg*(1+Math.min(r,15)/30):0;
@@ -473,7 +477,7 @@ function editV(){
   return`<div class="bar"><button class="back" data-act="edcancel" aria-label="Annuler">‹</button><div class="t"><span class="mut">Modifier le programme</span><b>Séance ${k}</b></div></div>
   <div class="chips">${tabs}</div>
   <div class="card ex"><label class="f">Nom de la séance<input data-ed="sn" value="${esc(s.n)}"></label><label class="f" style="margin-top:8px">Consigne affichée en haut<input data-ed="note" value="${esc(s.note||'')}"></label></div>
-  ${cards}<button class="btn ghost wide" data-act="addx">+ Ajouter un exercice</button>
+  <div class="exs">${cards}</div><button class="btn ghost wide" data-act="addx">+ Ajouter un exercice</button>
   <p class="tip">Renommer un exercice garde son historique de charges. Pour repartir de zéro (nouvel exercice), supprime-le et ajoutes-en un nouveau.</p>
   <div class="foot"><button class="btn" data-act="edsave">Enregistrer les modifications</button><button class="btn ghost" data-act="edreset">Revenir au programme d'origine</button></div>`;
 }
