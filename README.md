@@ -16,7 +16,22 @@ Tout tient dans un seul fichier `index.html`, sans dépendance ni étape de comp
 
 Les données sont gardées dans le navigateur de chaque appareil (localStorage), et l'application marche sans réseau.
 
-**Synchronisation téléphone ↔ ordinateur** (Profil → Synchronisation) : les données sont copiées dans un **gist secret** de ton compte GitHub (`carnet-muscu.json`).
+**Connexion Google** (Profil → Synchronisation et sauvegarde, une fois Firebase configuré) : chacun se connecte avec son compte Google, sans jeton à gérer. Un compte = un profil : les appareils connectés au même compte partagent séances, mesures et programmes, les autres sont simplement sauvegardés. Les données sont rangées dans Firestore sous `users/{uid}/data` (un document par année de séances, plus le profil), et seul le propriétaire du compte peut les lire.
+
+Règles Firestore à utiliser :
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+**Autre méthode, synchronisation par jeton GitHub** : les données sont copiées dans un **gist secret** de ton compte GitHub (`carnet-muscu.json`).
 
 1. Crée un jeton GitHub « classic » avec **uniquement la case `gist`** : https://github.com/settings/tokens/new?scopes=gist&description=Carnet%20de%20muscu
 2. Colle-le dans l'application, sur chaque appareil. Le premier crée le gist, les suivants le retrouvent.
