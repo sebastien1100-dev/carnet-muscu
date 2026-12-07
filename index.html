@@ -1055,10 +1055,11 @@ function saveEdit(){
 /* ===== Programmes ===== */
 const DAYL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],WEEK=[1,2,3,4,5,6,0];
 const TPL={
- ppl:{n:'Push / Pull / Legs',ic:'PPL',fr:[3,5],tags:['Prise de muscle','Intermédiaire'],dur:'45 à 60 min',desc:'Chaque séance cible une famille de muscles : pousser, tirer, jambes. Les séances s’enchaînent dans l’ordre, semaine après semaine.',
+ ppl:{n:'Push / Pull / Legs',ic:'PPL',fr:[3,4,5],tags:['Prise de muscle','Intermédiaire'],dur:'45 à 60 min',desc:'Chaque séance cible une famille de muscles : pousser, tirer, jambes. Les séances s’enchaînent dans l’ordre, semaine après semaine. En 4 jours, une 4ᵉ séance full body légère suivie de vélo fait travailler chaque muscle une 2ᵉ fois et ajoute du cardio.',
   S:{PU:['Push','Pu','Pectoraux, épaules, triceps.',[['dc',4,6,8,150],['ih',3,8,12,90],['dmh',3,8,10,90],['el',3,12,15,60],['et',3,10,12,60],['dip',2,8,12,90]]],
      PL:['Pull','Pl','Dos, arrière des épaules, biceps.',[['trp',4,6,10,120],['rb',4,6,8,120],['tvs',3,10,12,90],['fp',3,15,15,60],['cub',3,8,12,60],['cum',3,10,12,60]]],
-     LG:['Legs','L','Jambes, fessiers, mollets.',[['sq',4,6,8,165],['sdr',3,8,10,120],['pr',3,10,12,90],['lc',3,10,12,60],['le',3,12,15,60],['mod',4,10,15,60]]]}},
+     LG:['Legs','L','Jambes, fessiers, mollets.',[['sq',4,6,8,165],['sdr',3,8,10,120],['pr',3,10,12,90],['lc',3,10,12,60],['le',3,12,15,60],['mod',4,10,15,60]]],
+     FV:['Full body + vélo','FV','Tout le corps en léger (garde 2 reps en réserve), puis 25 min de vélo tranquille.',[['gsq',3,10,12,90],['ih',3,8,12,90],['r1',3,10,12,90],['ht',3,10,12,90],['ga',2,30,45,60],['vlo',1,1500,1500,0]],{fq:[4]}]}},
  hb:{n:'Haut / Bas',ic:'H/B',fr:[4],tags:['Force et volume','Tous niveaux'],dur:'50 à 60 min',desc:'Deux séances haut du corps et deux séances jambes par semaine : chaque muscle travaille deux fois, avec une version lourde et une version volume.',
   S:{H1:['Haut lourd','H1','Gros mouvements du haut, charges lourdes.',[['dc',4,5,7,150],['rb',4,6,8,120],['dmh',3,8,10,90],['tv',3,10,12,90],['cub',3,10,12,60],['et',3,10,12,60]]],
      B1:['Bas lourd','B1','Squat lourd et chaîne arrière.',[['sq',4,5,7,165],['sdr',3,8,10,120],['fb',3,8,10,90],['lc',3,10,12,60],['mod',4,10,15,60],['ga',3,30,45,60]]],
@@ -1102,9 +1103,11 @@ const TPL={
 const SPORTS={velo:'Vélo',course:'Course à pied',trail:'Trail',natation:'Natation',collectif:'Sport collectif / raquette',ski:'Ski',hyrox:'Hyrox',sport:'Autre sport'};
 const spN=v=>SPORTS[v]||'Sport';
 function mkE(id,s,lo,hi,r){const b=getLib().find(x=>x.id===id)||libOrig(id)||{n:id,u:'reps',inc:2.5};const e=E(id,b.n,s,lo,hi,b.u||'reps',r||b.r||90,b.inc||0,0,b.tip||undefined);if(!e.tip)delete e.tip;return e}
-function tplBuild(id,o){const T=TPL[id],S2={},order=Object.keys(T.S);order.forEach(k=>{const[n,lb,note,X,o2]=T.S[k];S2[k]={n,lb,note,...(o2||{}),ex:X.map(([i,s,lo,hi,r],j)=>{const e=mkE(i,s,lo,hi,r);if(o&&o.goal==='f'&&!T.ng&&j<2&&e.u==='reps'){e.s=Math.max(e.s,4);e.lo=4;e.hi=6;e.r=Math.max(e.r,150)}return e})}});return{S:S2,order}}
+function tplBuild(id,o){const T=TPL[id],S2={},order=Object.keys(T.S).filter(k=>{const q=(T.S[k][4]||{}).fq;return!q||(o&&q.includes(+o.f))});order.forEach(k=>{const[n,lb,note,X,o2]=T.S[k];S2[k]={n,lb,note,...(o2||{}),ex:X.map(([i,s,lo,hi,r],j)=>{const e=mkE(i,s,lo,hi,r);if(o&&o.goal==='f'&&!T.ng&&j<2&&e.u==='reps'){e.s=Math.max(e.s,4);e.lo=4;e.hi=6;e.r=Math.max(e.r,150)}return e})}});return{S:S2,order}}
 function defPlan(f,from){const P={0:null,1:null,2:null,3:null,4:null,5:null,6:null},sp=[0,1,2,3,4,5,6].filter(d=>from&&from[d]&&from[d]!=='*'&&!(PG&&PG.S&&PG.S[from[d]]));sp.forEach(d=>P[d]=from[d]);
-  const pref={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],6:[1,2,3,4,5,6]}[f]||[1,3,5];let n=0;pref.forEach(d=>{let x=d;while(P[x]!==null&&n<7){x=(x+1)%7}if(P[x]===null){P[x]='*';n++}});return P}
+  const pref={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],6:[1,2,3,4,5,6]}[f]||[1,3,5];let n=0;
+  if(from)[1,2,3,4,5,6,0].filter(d=>P[d]===null&&(from[d]==='*'||(PG&&PG.S&&PG.S[from[d]]))).slice(0,f).forEach(d=>{P[d]='*';n++});
+  pref.forEach(d=>{if(n>=f)return;let x=d,k=0;while(P[x]!==null&&k<7){x=(x+1)%7;k++}if(P[x]===null){P[x]='*';n++}});return P}
 function spPlan(T,f){const P={0:null,1:null,2:null,3:null,4:null,5:null,6:null},cur=WEEK.filter(d=>PLAN[d]===T.sp);(cur.length?cur:T.sd).forEach(d=>P[d]=T.sp);
   const C=[1,4,3,5,2,6,0],isS=d=>P[d]&&P[d]!=='*';let n=0;for(const pass of[0,1])for(const d of C){if(n>=f)break;if(P[d]!==null)continue;if(!pass&&(isS((d+1)%7)||P[(d+6)%7]==='*'))continue;P[d]='*';n++}return P}
 const setsN=(s,dl)=>{const z=PG&&PG.ssn,f=(dl?.6:1)*(z==='in'?.75:z==='race'?.5:1);return f===1?s:Math.max(Math.min(s,z==='race'?1:2),Math.round(s*f))};
