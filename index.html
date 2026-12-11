@@ -290,6 +290,7 @@ const mvPg=p=>({id:'mv',n:'Muscu + vélo',tpl:'mv',S:p&&DEFK.every(k=>p[k]&&Arra
 const pgOk=p=>p&&Array.isArray(p.order)&&p.order.length&&p.plan&&p.order.every(k=>p.S&&p.S[k]&&Array.isArray(p.S[k].ex)&&p.S[k].ex.length);
 function applyProg(){const P=st&&st.prof||{};let G=P.pgs;
   if(!G||!Array.isArray(G.list)||!G.list.some(pgOk)){G={act:'mv',list:[mvPg(P.prog)]};if(st&&st.prof)st.prof.pgs=G}
+  if(!G.ntr&&typeof TPL!=='undefined'){let ch=0;G.list.forEach(p=>{if(!TPL[p.tpl])return;Object.values(p.S).forEach(s=>{const has=new Set(s.ex.map(e=>e.id));s.ex.forEach(e=>{if(e.id!=='trp'&&e.id!=='trs')return;const nid=has.has('tv')?'thp':'tv',b=libOrig(nid);if(!b)return;has.add(nid);Object.assign(e,{id:nid,n:b.n,u:b.u,inc:b.inc});if(b.tip)e.tip=b.tip;else delete e.tip;if(e.lo<8)e.lo=8;ch=1})})});G.ntr=1;if(ch&&st&&st.prof){st.prof.pgsAt=Date.now();setTimeout(()=>saveProf(),0)}}
   G.list=G.list.filter(pgOk);PG=G.list.find(x=>x.id===G.act)||G.list[0];G.act=PG.id;
   S=clone(PG.S);ORDER=PG.order.slice();PLAN={0:null,1:null,2:null,3:null,4:null,5:null,6:null,...PG.plan};
   if(st&&st.cur&&!S[st.cur.key]){st.cur=null;ls.del('ck-draft')}refreshNames()}
@@ -1058,17 +1059,17 @@ const DAYL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],W
 const TPL={
  ppl:{n:'Push / Pull / Legs',ic:'PPL',fr:[3,4,5],tags:['Prise de muscle','Intermédiaire'],dur:'45 à 60 min',desc:'Chaque séance cible une famille de muscles : pousser, tirer, jambes. Les séances s’enchaînent dans l’ordre, semaine après semaine. En 4 jours, une 4ᵉ séance full body légère suivie de vélo fait travailler chaque muscle une 2ᵉ fois et ajoute du cardio.',
   S:{PU:['Push','Pu','Pectoraux, épaules, triceps.',[['dc',4,6,8,150],['ih',3,8,12,90],['dmh',3,8,10,90],['el',3,12,15,60],['et',3,10,12,60],['dip',2,8,12,90]]],
-     PL:['Pull','Pl','Dos, arrière des épaules, biceps.',[['trp',4,6,10,120],['rb',4,6,8,120],['tvs',3,10,12,90],['fp',3,15,15,60],['cub',3,8,12,60],['cum',3,10,12,60]]],
+     PL:['Pull','Pl','Dos, arrière des épaules, biceps.',[['tv',4,8,10,120],['rb',4,6,8,120],['thp',3,10,12,90],['fp',3,15,15,60],['cub',3,8,12,60],['cum',3,10,12,60]]],
      LG:['Legs','L','Jambes, fessiers, mollets.',[['sq',4,6,8,165],['sdr',3,8,10,120],['pr',3,10,12,90],['lc',3,10,12,60],['le',3,12,15,60],['mod',4,10,15,60]]],
      FV:['Full body + vélo','FV','Tout le corps en léger (garde 2 reps en réserve), puis 25 min de vélo tranquille.',[['gsq',3,10,12,90],['ih',3,8,12,90],['r1',3,10,12,90],['ht',3,10,12,90],['ga',2,30,45,60],['vlo',1,1500,1500,0]],{fq:[4]}]}},
  hb:{n:'Haut / Bas',ic:'H/B',fr:[4],tags:['Force et volume','Tous niveaux'],dur:'50 à 60 min',desc:'Deux séances haut du corps et deux séances jambes par semaine : chaque muscle travaille deux fois, avec une version lourde et une version volume.',
   S:{H1:['Haut lourd','H1','Gros mouvements du haut, charges lourdes.',[['dc',4,5,7,150],['rb',4,6,8,120],['dmh',3,8,10,90],['tv',3,10,12,90],['cub',3,10,12,60],['et',3,10,12,60]]],
      B1:['Bas lourd','B1','Squat lourd et chaîne arrière.',[['sq',4,5,7,165],['sdr',3,8,10,120],['fb',3,8,10,90],['lc',3,10,12,60],['mod',4,10,15,60],['ga',3,30,45,60]]],
-     H2:['Haut volume','H2','Plus de répétitions, repos plus courts.',[['ih',4,8,10,120],['trp',4,6,10,120],['arn',3,10,12,90],['ra',3,10,12,90],['el',3,12,15,60],['cum',3,10,12,60],['etc',3,12,15,60]]],
+     H2:['Haut volume','H2','Plus de répétitions, repos plus courts.',[['ih',4,8,10,120],['tv',4,6,10,120],['arn',3,10,12,90],['ra',3,10,12,90],['el',3,12,15,60],['cum',3,10,12,60],['etc',3,12,15,60]]],
      B2:['Bas volume','B2','Jambes et fessiers en volume.',[['tb',4,5,6,150],['pr',3,10,12,90],['fem',3,10,12,90],['ht',3,8,10,120],['le',3,12,15,60],['moa',3,12,15,60]]]}},
  fb:{n:'Full body',ic:'FB',fr:[2,3],tags:['Peu de temps','Débutant'],dur:'45 à 60 min',desc:'Tout le corps à chaque séance, en tournant sur 3 séances différentes. Parfait pour débuter ou s’entraîner 2 à 3 fois par semaine.',
   S:{FA:['Full body A','A','Squat, développé couché, rowing.',[['sq',3,6,8,150],['dc',3,6,8,150],['rb',3,8,10,120],['el',3,12,15,60],['ga',3,30,45,60]]],
-     FB:['Full body B','B','Soulevé de terre roumain, épaules, tractions.',[['sdr',3,8,10,120],['dmh',3,8,10,90],['trp',3,6,10,120],['fb',3,8,10,90],['cub',2,10,12,60],['et',2,10,12,60]]],
+     FB:['Full body B','B','Soulevé de terre roumain, épaules, tirage vertical.',[['sdr',3,8,10,120],['dmh',3,8,10,90],['tv',3,6,10,120],['fb',3,8,10,90],['cub',2,10,12,60],['et',2,10,12,60]]],
      FC:['Full body C','C','Trap bar, incliné, tirage.',[['tb',3,5,6,150],['ih',3,8,12,90],['tv',3,10,12,90],['pr',3,10,12,90],['fp',3,15,15,60],['rj',3,10,15,60]]]}},
  f55:{n:'Force 5×5',ic:'5×5',fr:[3],ng:1,tags:['Force','Barre'],dur:'45 à 60 min',desc:'Peu d’exercices, que des gros mouvements à la barre en 5 séries de 5. Deux séances A et B en alternance, la charge monte dès que les 5×5 sont réussis.',
   S:{SA:['Force A','A','Squat, développé couché, rowing.',[['sq',5,5,5,180],['dc',5,5,5,180],['rb',5,5,5,150]]],
@@ -1078,12 +1079,12 @@ const TPL={
      RB:['Course B','B','Pliométrie, mollets et gainage.',[['bxj',4,4,5,90],['stp',3,8,10,90],['sdu',3,8,10,90],['moa',3,12,15,60],['tib',2,15,20,45],['dbu',3,8,10,45],['gl',2,30,40,45]]]}},
  bike:{n:'Vélo',ic:'Vélo',sp:'velo',ng:1,fr:[2,3],sd:[3,6],tags:['Puissance','Posture'],dur:'45 à 55 min',desc:'Jambes lourdes pour la puissance au pédalage, dos et gainage pour tenir la position, hanches mobiles.',
   S:{BA:['Vélo A','A','Force des jambes.',[['sq',4,4,6,165],['ht',3,6,8,120],['sdr',3,6,8,120],['ra',3,8,10,90],['ga',3,30,45,60]]],
-     BB:['Vélo B','B','Une jambe, dos et gainage.',[['fb',3,8,10,90],['stp',3,8,10,90],['trp',3,6,10,120],['fp',3,15,15,60],['pal',3,10,12,60],['exl',3,10,12,60]]]}},
+     BB:['Vélo B','B','Une jambe, dos et gainage.',[['fb',3,8,10,90],['stp',3,8,10,90],['tv',3,6,10,120],['fp',3,15,15,60],['pal',3,10,12,60],['exl',3,10,12,60]]]}},
  trl:{n:'Trail',ic:'Trail',sp:'trail',ng:1,fr:[2,3],sd:[2,4,6],tags:['Descentes','Chevilles'],dur:'40 à 50 min',desc:'Comme la course, avec en plus le travail excentrique pour encaisser les descentes et des chevilles solides pour les terrains techniques.',
   S:{TA:['Trail A','A','Descentes et force.',[['sdn',3,8,10,90],['fb',3,6,8,120],['sdr',3,6,8,120],['chs',3,45,60,60],['mou',3,10,12,60],['cop',2,20,30,60]]],
      TB:['Trail B','B','Pliométrie et stabilité.',[['bnd',3,5,6,60],['bxj',3,4,5,90],['stp',3,8,10,90],['nor',3,4,6,90],['tib',2,15,20,45],['bdg',3,8,10,45]]]}},
  swm:{n:'Natation',ic:'Nage',sp:'natation',ng:1,fr:[2,3],sd:[1,3,5],tags:['Épaules solides','Gainage'],dur:'40 à 50 min',desc:'Des épaules solides et équilibrées (coiffe des rotateurs), un dos puissant pour la traction dans l’eau et un gainage qui garde le corps aligné.',
-  S:{NA:['Natation A','A','Tirage et coiffe des rotateurs.',[['trp',4,6,10,120],['pop',3,10,12,60],['ra',3,8,10,90],['rex',3,12,15,45],['ytw',3,8,10,60],['dbu',3,8,10,45]]],
+  S:{NA:['Natation A','A','Tirage et coiffe des rotateurs.',[['tv',4,6,10,120],['pop',3,10,12,60],['ra',3,8,10,90],['rex',3,12,15,45],['ytw',3,8,10,60],['dbu',3,8,10,45]]],
      NB:['Natation B','B','Poussée, jambes et gainage.',[['dch',3,8,10,90],['gsq',3,8,10,90],['bxj',3,4,5,90],['fp',3,15,15,60],['pal',3,10,12,60],['ga',3,30,45,60]]]}},
  expl:{n:'Sports collectifs et raquette',ic:'Expl',sp:'collectif',ng:1,fr:[2,3],sd:[2,4,6],tags:['Explosivité','Appuis'],dur:'45 à 55 min',desc:'Foot, basket, hand, tennis, padel… : explosivité, appuis et changements de direction, plus la prévention des blessures classiques (ischios, adducteurs, épaules).',
   S:{XA:['Explosivité A','A','Sauts et force des jambes.',[['bxj',4,4,5,90],['sq',4,4,6,150],['bnd',3,5,6,60],['fb',3,6,8,90],['nor',3,4,6,90],['pal',3,10,12,60]]],
@@ -1097,7 +1098,7 @@ const TPL={
      CC:['Circuit cardio','C','20 minutes au poids du corps : une station par minute, le reste de la minute pour souffler.',[['cas',1,45,45,0],['mcl',1,40,40,0],['bur',1,10,10,0],['skt',1,40,40,0]],{fmt:'emom',min:20}],
      CS:['Seuil','S','Allure soutenue mais tenable du début à la fin : rameur puis tapis.',[['ram',5,500,500,90],['tap',3,240,240,120]]]}},
  hyr:{n:'Hyrox',ic:'Hyrox',sp:'hyrox',ng:1,fr:[3,4],sd:[],tags:['Endurance','Force-endurance'],dur:'45 à 60 min',desc:'Prépare une course Hyrox : force, ateliers en EMOM, course « compromise » en AMRAP et demi-simulation chronométrée. Les distances des ateliers sont à adapter à ta catégorie.',
-  S:{HA:['Force Hyrox','F','Force pour pousser, tirer et porter.',[['sq',4,5,6,150],['sdr',3,6,8,120],['fem',3,10,12,90],['trp',3,6,10,120],['dmh',3,8,10,90],['wbl',3,15,20,60]]],
+  S:{HA:['Force Hyrox','F','Force pour pousser, tirer et porter.',[['sq',4,5,6,150],['sdr',3,6,8,120],['fem',3,10,12,90],['tv',3,6,10,120],['dmh',3,8,10,90],['wbl',3,15,20,60]]],
      HB:['Ateliers en EMOM','E','24 minutes : un atelier par minute, à allure de course.',[['ski',1,250,250,0],['wbl',1,15,15,0],['bbj',1,10,10,0],['ram',1,250,250,0]],{fmt:'emom',min:24}],
      HC:['Course compromise','C','Courir avec des jambes déjà fatiguées, comme le jour J.',[['run',1,400,400,0],['wbl',1,15,15,0],['kbs',1,15,15,0],['sbl',1,20,20,0]],{fmt:'amrap',min:20}],
      HD:['Demi-simulation','S','8 × (500 m de course + un atelier à moitié distance), dans l’ordre de la course.',[['run',1,500,500,0],['ski',1,500,500,0],['run',1,500,500,0],['slp',1,25,25,0],['run',1,500,500,0],['sll',1,25,25,0],['run',1,500,500,0],['bbj',1,40,40,0],['run',1,500,500,0],['ram',1,500,500,0],['run',1,500,500,0],['mf',1,100,100,0],['run',1,500,500,0],['sbl',1,50,50,0],['run',1,500,500,0],['wbl',1,50,50,0]],{fmt:'ft',rds:1}]}}};
