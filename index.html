@@ -147,7 +147,7 @@ details.hd summary::-webkit-details-marker{display:none}
 details.hd small{display:block;color:var(--mut)}
 .sets{padding:0 14px 12px;font-size:15px}.sets p{margin:6px 0}.sets b{font-weight:600}
 .demo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.demo .btn{min-height:44px;background:var(--card)}
-.sh{margin:6px 0 10px}
+.sh{margin:6px 0 10px}.shh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.shh .sh{margin:6px 0}.wimp{min-height:44px;padding:0 14px;font-size:14px}.wtb{display:inline-block;padding:0 6px;border-radius:999px;background:var(--redbg);color:var(--red);font-size:11px;font-weight:700;vertical-align:1px}.kpis.fk{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kpis.fk .kpi b{font-size:22px}.fol{display:flex;flex-direction:column;gap:8px}.fo{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer}.fo.on{border-color:var(--red);background:var(--redbg)}.fo input{margin-top:3px;accent-color:var(--red)}.fo small{display:block;color:var(--mut);font-size:13px}
 .mmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px 16px;margin-top:12px}
 .mmh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:0 0 6px;font-size:14px}.mmh>span{font:700 16px "Barlow Condensed",sans-serif;white-space:nowrap}.mmh>span span{font:600 13px Barlow,sans-serif}
 .mmb{position:relative;height:64px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
@@ -335,7 +335,7 @@ async function readGist(){const g=await gh('/gists/'+SY.id),F=g.files||{},pl=[];
   SY.pl=pl;return R}
 function mergeData(L,R){
   const lp=L.prof||{},rp=R.prof||{},del=new Set([...(rp.del||[]),...(lp.del||[])]),m=new Map();
-  [...(R.hist||[]),...(L.hist||[])].forEach(w=>{if(w&&w.type==='w'&&Array.isArray(w.ex)&&!del.has(w.ts))m.set(w.ts,w)});
+  [...(R.hist||[]),...(L.hist||[])].forEach(w=>{if(w&&w.type==='w'&&Array.isArray(w.ex)&&!del.has(w.ts)){const o=m.get(w.ts);if(!o||(w.u||0)>=(o.u||0))m.set(w.ts,w)}});
   const dB={};[...(rp.delB||[]),...(lp.delB||[])].forEach(x=>{if(x&&x.d&&(!dB[x.d]||x.u>dB[x.d]))dB[x.d]=x.u});
   const bm={};[...(rp.body||[]),...(lp.body||[])].forEach(e=>{if(!e||!e.d)return;const o=bm[e.d];if(!o||(e.u||0)>=(o.u||0))bm[e.d]=e});
   const ub=(lp.uiAt||0)>=(rp.uiAt||0)?lp:rp,lb=(lp.libAt||0)>=(rp.libAt||0)?lp:rp,up=(lp.userAt||0)>=(rp.userAt||0)?lp:rp,sp=(lp.startAt||0)>=(rp.startAt||0)?lp:rp,pp=(lp.progAt||0)>=(rp.progAt||0)?lp:rp,gp=(lp.pgsAt||0)>=(rp.pgsAt||0)?lp:rp;
@@ -527,7 +527,7 @@ async function finish(){if(st.cur&&curS().fmt)return finishWod();
 
 function homeV(){
   const now=new Date(),dw=now.getDay(),c=cycle(),m0=mon(now).getTime(),today=ymd(now);
-  const mineH=st.hist.filter(h=>(h.pg||'mv')===PG.id),done=new Set(mineH.filter(h=>pd(h.date).getTime()>=m0).map(h=>h.key)),doneToday=mineH.find(h=>h.date===today);
+  const mineH=st.hist.filter(h=>(h.pg||'mv')===PG.id),done=new Set(mineH.filter(h=>pd(h.date).getTime()>=m0).map(h=>h.key)),doneToday=mineH.find(h=>h.date===today&&S[h.key]);
   const pv=PLAN[dw],plan=pv==='*'?(doneToday&&ORDER.includes(doneToday.key)?doneToday.key:nextRot()):S[pv]?pv:null,sp=pv&&pv!=='*'&&!S[pv]?pv:null;
   const nextTr=()=>{for(let i=1;i<=7;i++){const d=(dw+i)%7,v=PLAN[d];if(v==='*')return[nextRot(),d];if(S[v])return[v,d]}return[null,null]};
   let hero;
@@ -966,8 +966,8 @@ function suiviV(){
   }else prog=`<section class="card"><h3>Progression par exercice</h3><p class="empty">Tes courbes apparaîtront après ta première séance.</p></section>`;
   const recs=ids.length?`<section class="card"><div class="ch-h"><h3>Records par exercice</h3><span class="mut" style="font-size:13px">touche un nom pour voir sa courbe</span></div><div class="tw"><table><thead><tr><th>Exercice</th><th>Record</th><th>1RM est.</th><th class="hm">Dernière fois</th><th>Sur 5 séances</th></tr></thead><tbody>${ids.map(id=>{const R=C.rec[id],p=R.pts,l=p[p.length-1],b=p[Math.max(0,p.length-5)],byL=R.kg>0,dl=byL?l.kg-b.kg:l.r-b.r,un=byL?'kg':ul(UNITS[id]||'reps');
     return`<tr${id===st.sel?' class="sel"':''}><td><button data-act="selx" data-id="${esc(id)}">${esc(NAMES[id]||id)}</button></td><td>${esc(fx(byL?R.kg:R.rmax))} ${esc(un)}</td><td>${R.e1&&isRep(id)?esc(fx(R.e1))+' kg':'–'}</td><td class="hm">${esc(fmtD(l.d))}</td><td>${p.length>1?`<span class="${dl>0?'dn':dl<0?'upc':'mut'}">${dl>0?'+':''}${esc(fx(dl))} ${esc(un)}</span>`:'–'}</td></tr>`}).join('')}</tbody></table></div></section>`:'';
-  const hs=`<section><h3 class="sh">Historique</h3>${hist.length?`<div class="hl">${hist.slice(0,15).map((h,i)=>{const v=sum(h.ex,e=>isRep(e.id)?sum(e.sets,s=>(+s[0]||0)*(+s[1]||0)):0);return`<details class="hd"><summary><span class="disk sm">${esc(hkl(h))}</span><span><b>${esc(fmtD(h.date))}</b><small>${esc(hsn(h))} · ${sum(h.ex,e=>e.sets.length)} séries · ${esc(fx(v/1000))} t</small></span>${dm?'':`<button class="x" data-act="delw" data-i="${i}" aria-label="Supprimer la séance">✕</button>`}</summary><div class="sets">${h.fmt?`<p><b>${esc(FMT[h.fmt])}</b> : ${esc(wodRes(h))}</p>`:''}${h.ex.map(e=>`<p><b>${esc(NAMES[e.id]||e.id)}</b> : ${e.sets.map(s=>(+s[0]?esc(fx(+s[0]))+' kg × ':'')+esc(s[1])+(s[2]!=null?` <small class="rirt">RIR ${s[2]>=4?'4+':s[2]}</small>`:'')).join(' · ')}${e.note?`<br><span class="mut">« ${esc(e.note)} »</span>`:''}</p>`).join('')}<button class="add" data-act="sesgo" data-ts="${h.ts}">Voir les stats de cette séance ›</button></div></details>`}).join('')}</div>`:'<p class="empty">Aucune séance enregistrée.</p>'}</section>`;
-  const byDay={},today=ymd(new Date());hist.forEach(h=>{(byDay[h.date]=byDay[h.date]||[]).push(h.key)});
+  const hs=`<section><div class="shh"><h3 class="sh">Historique</h3>${dm?'':'<label class="btn ghost wimp" for="fitin">Importer de la montre</label><input type="file" id="fitin" hidden>'}</div>${hist.length?`<div class="hl">${hist.slice(0,15).map((h,i)=>{const v=sum(h.ex,e=>isRep(e.id)?sum(e.sets,s=>(+s[0]||0)*(+s[1]||0)):0);return`<details class="hd"><summary><span class="disk sm">${esc(hkl(h))}</span><span><b>${esc(fmtD(h.date))}</b><small>${esc(hsn(h))}${h.wt?` <span class="wtb">${esc(h.wt.src)}</span>`:''} · ${h.wt&&!v?esc(wtMin(h.wt.d))+(h.wt.km?' · '+esc(fx(h.wt.km))+' km':''):sum(h.ex,e=>e.sets.length)+' séries · '+esc(fx(v/1000))+' t'}</small></span>${dm?'':`<button class="x" data-act="delw" data-i="${i}" aria-label="Supprimer la séance">✕</button>`}</summary><div class="sets">${h.wt?`<p><b>Montre (${esc(h.wt.src)})</b> : ${esc(wtTxt(h.wt))}</p>`:''}${h.fmt?`<p><b>${esc(FMT[h.fmt])}</b> : ${esc(wodRes(h))}</p>`:''}${h.ex.map(e=>`<p><b>${esc(NAMES[e.id]||e.id)}</b> : ${e.sets.map(s=>(+s[0]?esc(fx(+s[0]))+' kg × ':'')+esc(UNITS[e.id]==='s'&&+s[1]>=120?wtMin(+s[1]):s[1])+(s[2]!=null?` <small class="rirt">RIR ${s[2]>=4?'4+':s[2]}</small>`:'')).join(' · ')}${e.note?`<br><span class="mut">« ${esc(e.note)} »</span>`:''}</p>`).join('')}<button class="add" data-act="sesgo" data-ts="${h.ts}">Voir les stats de cette séance ›</button></div></details>`}).join('')}</div>`:'<p class="empty">Aucune séance enregistrée.</p>'}</section>`;
+  const byDay={},today=ymd(new Date());hist.forEach(h=>{(byDay[h.date]=byDay[h.date]||[]).push(hkl(h))});
   let cal='<span></span>'+[0,3,6,9].map(i=>`<span class="ch">${esc(shT(WK[i].d.getTime()))}</span>`).join('');
   for(let r=0;r<7;r++){cal+=`<span class="rl">${DAYS[r].slice(0,1)}</span>`;WK.forEach(w=>{const d=new Date(w.d);d.setDate(d.getDate()+r);const dk=ymd(d),ks=byDay[dk];cal+=`<i class="${ks?'on':''}${dk>today?' fut':''}${dk===today?' td':''}" title="${esc(fmtD(dk))}${ks?' : séance '+esc(ks.join(', ')):''}">${ks?esc(ks[0]):''}</i>`})}
   const calC=`<section class="card"><h3>Régularité sur 12 semaines</h3><p class="tip">${sum(WK,w=>w.n)} séances · ${WK.filter(w=>w.n>=perWk()).length} semaines complètes (${perWk()} séances)</p><div class="cal">${cal}</div></section>`;
@@ -1367,6 +1367,53 @@ document.addEventListener('click',async ev=>{
 function edIn(t){const s=st.ed[st.ek],f=t.dataset.ed;if(f==='sn')s.n=t.value;else if(f==='lb')s.lb=t.value.trim().slice(0,2);else if(f==='fmt'){if(t.value){s.fmt=t.value;s.min=s.min||20;s.rds=s.rds||1}else{delete s.fmt;delete s.min;delete s.rds}render()}else if(f==='min')s.min=t.value;else if(f==='rds')s.rds=t.value;else if(f==='note')s.note=t.value;else{const e=s.ex[+t.dataset.x];e[f]=f==='ss'?t.checked:t.value;if(f==='ss'){const NO=exNo(s.ex);document.querySelectorAll('.exn.sm').forEach((x,i)=>{if(NO[i])x.textContent=NO[i]})}}}
 function lfIn(t){const k=t.dataset.lf;if(k==='in'){const z=new Set(st.lf.in);t.checked?z.add(t.value):z.delete(t.value);st.lf.in=ORDER.filter(x=>z.has(x))}else st.lf[k]=t.value}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='libq'){st.lq=t.value;filterLib();return}if(t.id==='addq'){st.aq=t.value;filterAdd();return}if(t.id==='swq'){swFilter();return}if(t.id==='wx'&&st.cur&&st.cur.wod){st.cur.wod.x=t.value.replace(/\D/g,'');saveDraft();return}if(t.dataset&&t.dataset.nt&&st.cur){const c=st.cur;c.nt=c.nt||{};if(t.value.trim())c.nt[t.dataset.nt]=t.value;else delete c.nt[t.dataset.nt];saveDraft();const s=t.closest('details').querySelector('summary');s.textContent=t.value.trim()?'Note de la séance':'+ Ajouter une note';return}if((t.id==='plkg'||t.id==='plbar')&&st.pl){st.pl[t.id==='plkg'?'kg':'bar']=nf(t.value);$('#plr').innerHTML=plRes();return}if(t.dataset&&t.dataset.lf&&st.lf){lfIn(t);return}if(t.dataset&&t.dataset.ed&&st.ed){edIn(t);return}if(t.dataset&&t.dataset.e&&st.cur){st.cur.v[t.dataset.e][+t.dataset.i][+t.dataset.f]=t.value;saveDraft();if(t.dataset.f==='0'){const w=document.getElementById('wu-'+t.dataset.e),ex=w&&curS().ex.find(x=>x.id===t.dataset.e);if(ex){const o=w.open;w.outerHTML=wuV(ex);const n=document.getElementById('wu-'+t.dataset.e);if(n&&n.tagName==='DETAILS'&&o!==undefined)n.open=o||!w.querySelector('.wub')}}}});
+
+// Import d'une séance de montre (fichier FIT : Suunto, Garmin, Coros…)
+function fitParse(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);if(buf.byteLength<14||String.fromCharCode(u8[8],u8[9],u8[10],u8[11])!=='.FIT')throw new Error('fit');
+  const hs=u8[0],end=Math.min(buf.byteLength,hs+dv.getUint32(4,true)),defs={},o={ses:[],rec:[],mf:null};let p=hs,lt=0;
+  const rd=d=>{const v={};for(const[n,sz,bt]of d.f){const t=bt&31,le=d.le;let x=null;
+      if(p+sz<=buf.byteLength){if(sz===1&&t!==7){x=u8[p];if(x===255||((t===10||t===13)&&x===0))x=null}
+      else if(sz===2&&(t===4||t===11||t===3)){x=dv.getUint16(p,le);if(x===65535||(t===11&&!x))x=null;else if(t===3&&x>32767)x-=65536}
+      else if(sz===4&&(t===6||t===12||t===5)){x=dv.getUint32(p,le);if(x===4294967295||(t===12&&!x))x=null;else if(t===5&&x>2147483647)x-=4294967296}
+      else if(sz===4&&t===8){x=dv.getFloat32(p,le);if(!isFinite(x))x=null}}
+      v[n]=x;p+=sz}p+=d.dsz;return v};
+  const use=(d,v)=>{if(d.g===18)o.ses.push(v);else if(d.g===20)o.rec.push(v);else if(d.g===0&&o.mf==null)o.mf=v[1]};
+  while(p<end){const h=u8[p++];
+    if(h&128){const d=defs[(h>>5)&3];if(!d)throw new Error('fit');const v=rd(d),off=h&31;let ts=(lt&~31)+off;if(off<(lt&31))ts+=32;lt=ts;v[253]=ts;use(d,v);continue}
+    if(h&64){const le=u8[p+1]===0,g=dv.getUint16(p+2,le),n=u8[p+4];p+=5;const f=[];for(let i=0;i<n;i++){f.push([u8[p],u8[p+1],u8[p+2]]);p+=3}let dsz=0;if(h&32){const nd=u8[p++];for(let i=0;i<nd;i++){dsz+=u8[p+1];p+=3}}defs[h&15]={g,le,f,dsz};continue}
+    const d=defs[h&15];if(!d)throw new Error('fit');const v=rd(d);if(v[253]!=null)lt=v[253];use(d,v)}
+  return o}
+const FIT0=631065600;
+function fitSum(o){const s=o.ses.slice().sort((a,b)=>((b[8]||b[7]||0)-(a[8]||a[7]||0)))[0]||{},R=o.rec.filter(r=>r[253]!=null),hr=R.map(r=>r[3]).filter(x=>x>0);
+  const t0=s[2]!=null?s[2]:R.length?R[0][253]:null;if(t0==null)throw new Error('vide');
+  const d=s[8]!=null?s[8]/1000:s[7]!=null?s[7]/1000:R.length?R[R.length-1][253]-R[0][253]:0,dist=s[9]!=null?s[9]/100:(R.filter(r=>r[5]!=null).pop()||{})[5]/100||0;
+  const sp=s[5],sub=s[6],velo=sp===2||[6,7,58].includes(sub),mus=!velo&&(sp===10||sp===4||[20,26].includes(sub));
+  return{t0:(t0+FIT0)*1000,d:Math.round(d),km:Math.round(dist/100)/10,kcal:s[11]||null,hr:s[16]||(hr.length?Math.round(hr.reduce((a,b)=>a+b,0)/hr.length):null),hrM:s[17]||(hr.length?Math.max(...hr):null),pw:s[20]||null,
+    sp:velo?'velo':mus?'mus':'aut',ind:velo&&(sub===6||sub===58||!dist),src:o.mf===23?'Suunto':o.mf===1?'Garmin':o.mf===294?'Coros':o.mf===123?'Polar':'Montre'}}
+const wtMin=d=>{const m=Math.round(d/60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const wtTxt=t=>[wtMin(t.d),t.km?fx(t.km)+' km':'',t.hr?'FC moy. '+t.hr:'',t.hrM?'max '+t.hrM:'',t.pw?t.pw+' W':'',t.kcal?t.kcal+' kcal':''].filter(Boolean).join(' · ');
+const WTN={velo:'Sortie vélo',mus:'Musculation',aut:'Activité'};
+async function fitOpen(f){let t;try{t=fitSum(fitParse(await f.arrayBuffer()))}catch(e){return toast('Fichier non reconnu : exporte la séance au format FIT depuis l’app de ta montre.')}
+  if(st.hist.some(h=>h.wt&&h.wt.t0===t.t0))return toast('Cette séance de la montre est déjà importée.');
+  const D=new Date(t.t0),date=ymd(D),hm=x=>x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),same=st.hist.filter(h=>h.date===date&&!h.wt&&h.ex.length);
+  if(t.sp==='velo')same.sort((a,b)=>(+b.ex.some(e=>e.id==='vlo'))-(+a.ex.some(e=>e.id==='vlo')));
+  st.fit={...t,date};
+  const k=(v,l)=>v?`<div class="kpi"><span>${l}</span><b>${esc(v)}</b></div>`:'';
+  const opt=(v,ti,sub,on)=>`<label class="fo${on?' on':''}"><input type="radio" name="fo" value="${v}"${on?' checked':''}><span><b>${esc(ti)}</b><small>${esc(sub)}</small></span></label>`;
+  const nh=x=>`${esc(hsn(x)||x.key)} · ${esc(fmtD(x.date))}`;
+  const opts=same.map((x,i)=>opt(x.ts,(t.sp==='velo'?'Dans ma séance ':'Rattacher à ')+(hsn(x)||x.key),fmtD(x.date)+' · '+x.ex.length+' exercice'+(x.ex.length>1?'s':'')+(t.sp==='velo'?(x.ex.some(e=>e.id==='vlo')?' · remplace le vélo prévu par ta vraie sortie':' · le vélo s’ajoute à la séance'):' · tes séries ne changent pas'),!i)).join('')
+    +opt('new',t.sp==='velo'?'Comme une sortie vélo à part':t.sp==='mus'?'Nouvelle séance sans exercices':'Nouvelle activité',t.sp==='mus'?'Juste la durée et le cardio':'Ajoutée à ton historique',!same.length);
+  dlgShow(`<form id="fitf" class="dlgf"><small class="mut">Import ${esc(t.src)} · fichier lu</small><h3 style="margin:2px 0 4px">${esc(WTN[t.sp])}${t.sp==='velo'&&t.ind?' (intérieur)':''}</h3><p class="tip" style="margin:0 0 10px">${esc(fmtD(date))} · ${hm(D)} → ${hm(new Date(t.t0+t.d*1000))}</p>
+  <div class="kpis fk">${k(wtMin(t.d),'Durée')}${k(t.km?fx(t.km)+' km':'','Distance')}${k(t.kcal,'kcal')}${k(t.hr,'FC moy.')}${k(t.hrM,'FC max')}${k(t.pw?t.pw+' W':'','Puissance moy.')}</div>
+  <p class="pgh" style="margin:12px 0 6px">${t.sp==='mus'?'Rattacher à':'Où la ranger ?'}</p><div class="fol">${opts}</div>
+  ${t.sp==='mus'?'<p class="tip" style="margin:10px 0 0"><b>Tes séries restent celles du carnet.</b> La montre n’enregistre pas les exercices ni les charges : on ajoute seulement la FC, les calories et la durée réelle.</p>':'<p class="tip" style="margin:10px 0 0">Le carnet garde ces chiffres, pas le tracé GPS ni les courbes.</p>'}
+  <div class="foot"><button class="btn">${t.sp==='mus'&&same.length?'Rattacher à la séance':'Ajouter à mon historique'}</button><button type="button" class="btn ghost" data-act="dlgx">Annuler</button></div></form>`)}
+async function fitApply(v){const t=st.fit;if(!t)return;st.fit=null;const{date,...rest}=t,wt={...rest},sec=[[0,t.d]];let w;
+  if(v==='new'){let ts=t.t0;while(st.hist.some(h=>h.ts===ts))ts++;
+    w={type:'w',key:t.sp==='velo'?'velo':t.sp==='mus'?'mus':'act',date,ts,end:t.t0+t.d*1000,ex:t.sp==='velo'&&t.ind?[{id:'vlo',sets:sec}]:[],pg:PG.id,kl:t.sp==='velo'?'V':t.sp==='mus'?'M':'A',sn:WTN[t.sp],wt,u:Date.now()};
+    st.hist.push(w);st.hist.sort((a,b)=>b.ts-a.ts)}
+  else{w=st.hist.find(h=>h.ts===+v);if(!w)return;w.wt=wt;w.u=Date.now();if(t.sp==='velo'){const e=w.ex.find(x=>x.id==='vlo');if(e)e.sets=sec;else w.ex.push({id:'vlo',sets:sec})}}
+  dlgClose();render();try{await saveW(w);schedSync&&schedSync(500);toast(v==='new'?WTN[t.sp]+' ajoutée à ton historique':'Données de la montre ajoutées à '+(hsn(w)||w.key))}catch(e){fail(e)}}
 async function importFile(f){
   try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.hist))throw 0;
     const have=new Set(st.hist.map(w=>w.ts)),add=d.hist.filter(w=>w&&w.type==='w'&&Array.isArray(w.ex)&&!have.has(w.ts));
@@ -1375,8 +1422,8 @@ async function importFile(f){
     if(st.mode==='cloud'){for(const w of add)await saveW(w)}saveProf();saveLocal();render();toast(add.length+' séance'+(add.length>1?'s':'')+' importée'+(add.length>1?'s':''))
   }catch(e){toast("Fichier illisible : choisis un export du carnet.")}
 }
-document.addEventListener('change',ev=>{if(ev.target.id==='impf'&&ev.target.files[0]){importFile(ev.target.files[0]);ev.target.value='';return}if(ev.target.id==='eqwu'){setUI('eq',{...eqv(),wu:ev.target.checked});return}if(ev.target.dataset&&ev.target.dataset.pd&&st.pp){st.pp.plan[ev.target.dataset.pd]=ev.target.value||null;render();return}if(ev.target.id==='ppdl'&&st.pp){st.pp.dl=ev.target.checked;return}if(ev.target.id==='eqgw'){setUI('eq',{...eqv(),gw:ev.target.checked});return}if(ev.target.id==='eqrir'){setUI('eq',{...eqv(),rir:ev.target.checked});return}if(ev.target.id==='eqbar'){const v=nf(ev.target.value);if(v>=0&&v<=60)setUI('eq',{...eqv(),bar:v});else toast('Poids de barre invalide.');return}if(ev.target.id==='voice'){voiceOn=ev.target.checked;ls.set('ck-voice',voiceOn);return}if(ev.target.dataset&&ev.target.dataset.ed&&st.ed){edIn(ev.target);return}if(ev.target.id==='sel'){st.sel=ev.target.value;render()}});
-document.addEventListener('submit',async ev=>{if(ev.target.id==='lxf'){ev.preventDefault();saveLx();return}if(ev.target.id==='pf'){ev.preventDefault();const f=new FormData(ev.target),h=nf(f.get('h')),goal=nf(f.get('goal')),w=nf(f.get('w')),born=f.get('born')||'';
+document.addEventListener('change',ev=>{if(ev.target.id==='fitin'&&ev.target.files[0]){fitOpen(ev.target.files[0]);ev.target.value='';return}if(ev.target.name==='fo'){document.querySelectorAll('#fitf .fo').forEach(l=>l.classList.toggle('on',l.contains(ev.target)));return}if(ev.target.id==='impf'&&ev.target.files[0]){importFile(ev.target.files[0]);ev.target.value='';return}if(ev.target.id==='eqwu'){setUI('eq',{...eqv(),wu:ev.target.checked});return}if(ev.target.dataset&&ev.target.dataset.pd&&st.pp){st.pp.plan[ev.target.dataset.pd]=ev.target.value||null;render();return}if(ev.target.id==='ppdl'&&st.pp){st.pp.dl=ev.target.checked;return}if(ev.target.id==='eqgw'){setUI('eq',{...eqv(),gw:ev.target.checked});return}if(ev.target.id==='eqrir'){setUI('eq',{...eqv(),rir:ev.target.checked});return}if(ev.target.id==='eqbar'){const v=nf(ev.target.value);if(v>=0&&v<=60)setUI('eq',{...eqv(),bar:v});else toast('Poids de barre invalide.');return}if(ev.target.id==='voice'){voiceOn=ev.target.checked;ls.set('ck-voice',voiceOn);return}if(ev.target.dataset&&ev.target.dataset.ed&&st.ed){edIn(ev.target);return}if(ev.target.id==='sel'){st.sel=ev.target.value;render()}});
+document.addEventListener('submit',async ev=>{if(ev.target.id==='fitf'){ev.preventDefault();const f=new FormData(ev.target);fitApply(f.get('fo'));return}if(ev.target.id==='lxf'){ev.preventDefault();saveLx();return}if(ev.target.id==='pf'){ev.preventDefault();const f=new FormData(ev.target),h=nf(f.get('h')),goal=nf(f.get('goal')),w=nf(f.get('w')),born=f.get('born')||'';
   if(h&&(h<100||h>250))return toast('Taille en centimètres, entre 100 et 250.');if(w&&(w<30||w>300))return toast('Poids entre 30 et 300 kg.');if(goal&&(goal<30||goal>300))return toast('Poids visé entre 30 et 300 kg.');if(born&&born>=ymd(new Date()))return toast('Vérifie ta date de naissance.');
   st.prof.user={n:String(f.get('n')||'').trim().slice(0,40),g:f.get('g')||'',born,h:h||null,goal:goal||null,os:f.getAll('o').filter(v=>OBJ.some(o=>o[0]===v)),l:f.get('l')||''};st.prof.userAt=Date.now();
   if(w){const d=ymd(new Date()),ex=st.prof.body.find(e=>e.d===d),n=ex||{d};n.w=w;n.u=Date.now();if(!ex)st.prof.body.push(n)}
